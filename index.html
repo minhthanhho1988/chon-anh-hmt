@@ -308,9 +308,12 @@
                 Vui lòng nhập họ tên và <b>Mã PIN</b> trong tin nhắn Studio gửi để mở xem &amp; chọn ảnh.
             </p>
 
-            <div id="lockClosedAlert" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold mb-4 text-left space-y-1">
+            <div id="lockClosedAlert" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold mb-4 text-left space-y-2">
                 <div class="font-bold text-sm flex items-center gap-1.5"><i class="fa-solid fa-lock text-amber-600"></i><span>Album Đã Hoàn Tất &amp; Khóa Bảo Mật</span></div>
                 <p>Album này đã kết thúc thời gian chọn ảnh. Nếu cần mở lại, hai em vui lòng nhắn Zalo cho Studio HMT nhé!</p>
+                <button type="button" onclick="revealAdminLoginOnClosed()" class="text-[11px] font-bold text-sky-700 hover:underline flex items-center gap-1 pt-1">
+                    <i class="fa-solid fa-crown text-amber-500"></i><span>Quản Trị Viên (Thầy Thanh) mở bằng PIN Admin</span>
+                </button>
             </div>
 
             <form id="lockForm" onsubmit="handleLockSubmit(event)" class="space-y-3.5">
@@ -469,8 +472,11 @@
 
             <!-- Quota Progress Bar -->
             <div class="pb-2">
-                <div class="flex justify-between text-xs font-medium text-slate-500 cinema-muted mb-1">
-                    <span>Đã chọn: <b id="quotaCurrent" class="t-text font-extrabold">0</b> / <span id="quotaMax">100</span> ảnh</span>
+                <div class="flex flex-wrap items-center justify-between gap-1 text-xs font-medium text-slate-500 cinema-muted mb-1">
+                    <div class="flex items-center flex-wrap gap-2">
+                        <span>Đã chọn: <b id="quotaCurrent" class="t-text font-extrabold">0</b> / <span id="quotaMax">100</span> ảnh</span>
+                        <span id="cloudSyncBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"></span>
+                    </div>
                     <span id="quotaStatusText">Còn lại 100 ảnh</span>
                 </div>
                 <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -561,6 +567,96 @@
     </div>
 
     <!-- ============================================================ -->
+    <!-- 👑 2C. BẢNG ĐIỀU KHIỂN WEB ADMIN TRỰC TIẾP TRÊN ALBUM (V3.5) -->
+    <!-- ============================================================ -->
+    <section id="webAdminAlbumPanel" class="hidden max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4">
+        <div class="bg-slate-900 text-white rounded-3xl p-4 sm:p-5 shadow-xl border border-amber-400/35 space-y-4">
+            <!-- Header Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-white/10">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 flex items-center justify-center text-lg shadow flex-shrink-0">
+                        <i class="fa-solid fa-crown"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs sm:text-sm font-extrabold text-amber-300 tracking-wide">CHẾ ĐỘ QUẢN TRỊ VIÊN (THẦY THANH)</span>
+                            <span id="adminAlbumIdTag" class="text-[10px] font-mono px-2 py-0.5 rounded-lg bg-white/10 text-slate-200"></span>
+                        </div>
+                        <p class="text-[11px] text-slate-300">Xem trực tiếp ảnh Dâu Rể chọn, bản nháp đang thả tim, bình luận &amp; lượt ghé thăm</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                    <button onclick="openAdminOverviewFromAlbum()" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center gap-1.5 transition-all">
+                        <i class="fa-solid fa-table-columns"></i><span>Tổng Quan Tiệc</span>
+                    </button>
+                    <button onclick="copyAdminZaloMessage()" class="px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/30 flex items-center gap-1.5 transition-all">
+                        <i class="fa-solid fa-copy"></i><span>Copy Tin Zalo</span>
+                    </button>
+                    <button id="btnAdminToggleLock" onclick="adminToggleCurrentAlbumLock()" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 flex items-center gap-1.5 transition-all">
+                        <i class="fa-solid fa-lock"></i><span>Khóa Album</span>
+                    </button>
+                    <button onclick="refreshAdminAlbumReport()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center gap-1.5 transition-all" title="Tải lại số liệu mới nhất">
+                        <i class="fa-solid fa-rotate"></i><span>Làm mới</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4 KPI Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+                    <div class="text-[11px] text-slate-400 font-semibold">Trạng thái chọn ảnh</div>
+                    <div id="adminKpiStatus" class="text-sm sm:text-base font-extrabold text-emerald-400 mt-1">--</div>
+                    <div id="adminKpiStatusSub" class="text-[11px] text-slate-300 mt-0.5 truncate">--</div>
+                </div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+                    <div class="text-[11px] text-slate-400 font-semibold">Lượt ghé thăm</div>
+                    <div id="adminKpiVisits" class="text-sm sm:text-base font-extrabold text-sky-300 mt-1">0 lượt</div>
+                    <div id="adminKpiVisitsSub" class="text-[11px] text-slate-300 mt-0.5 truncate">Chưa có lượt mở</div>
+                </div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+                    <div class="text-[11px] text-slate-400 font-semibold">Bình luận &amp; Lời nhắn</div>
+                    <div id="adminKpiComments" class="text-sm sm:text-base font-extrabold text-amber-300 mt-1">0 ghi chú</div>
+                    <div id="adminKpiCommentsSub" class="text-[11px] text-slate-300 mt-0.5 truncate">0 lời nhắn chung</div>
+                </div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+                    <div class="text-[11px] text-slate-400 font-semibold">Mã PIN &amp; Trạng thái</div>
+                    <div id="adminKpiPins" class="text-xs sm:text-sm font-extrabold text-white mt-1 font-mono">VIP: --</div>
+                    <div id="adminKpiLockSub" class="text-[11px] text-emerald-300 mt-0.5">Đang mở chọn ảnh</div>
+                </div>
+            </div>
+
+            <!-- Source Switcher + Detail Drawer Toggles -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                    <span class="text-slate-400">Nguồn hiển thị trên lưới:</span>
+                    <button id="adminSrcOfficial" onclick="switchAdminPhotoSource('official')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white">👑 Bản Chốt Chính Thức</button>
+                    <button id="adminSrcDraft" onclick="switchAdminPhotoSource('draft')" class="px-3 py-1.5 rounded-xl bg-white/10 text-slate-200 hover:bg-white/20">☁️ Bản Nháp Đang Chọn</button>
+                    <button id="adminSrcGuest" onclick="switchAdminPhotoSource('guest')" class="px-3 py-1.5 rounded-xl bg-white/10 text-slate-200 hover:bg-white/20">👥 Khách Góp Ý</button>
+                    <select id="adminSubVersionSelect" onchange="onAdminSubmissionVersionChange(this.value)" class="hidden bg-slate-800 border border-white/20 text-white text-xs rounded-xl px-2.5 py-1.5 focus:outline-none"></select>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                    <button id="btnAdminDrawerComments" onclick="toggleAdminDrawer('comments')" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-200 border border-amber-400/30 hover:bg-amber-500/30">
+                        <i class="fa-solid fa-comments mr-1"></i>Xem Bình Luận (<span id="adminDrawerCmtCount">0</span>)
+                    </button>
+                    <button id="btnAdminDrawerVisits" onclick="toggleAdminDrawer('visits')" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-200 border border-sky-400/30 hover:bg-sky-500/30">
+                        <i class="fa-solid fa-eye mr-1"></i>Lịch Sử Ghé Thăm (<span id="adminDrawerVisCount">0</span>)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Drawer: Danh sách Bình luận & Lời nhắn -->
+            <div id="adminCommentsDrawer" class="hidden rounded-2xl bg-slate-950/70 border border-white/10 p-3.5 space-y-3 max-h-80 overflow-y-auto custom-scrollbar">
+                <div id="adminCommentsList" class="space-y-2 text-xs"></div>
+            </div>
+
+            <!-- Drawer: Lịch sử Ghé thăm -->
+            <div id="adminVisitsDrawer" class="hidden rounded-2xl bg-slate-950/70 border border-white/10 p-3.5 max-h-80 overflow-y-auto custom-scrollbar">
+                <div id="adminVisitsList" class="space-y-1.5 text-xs"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
     <!-- 🔍 3. TOOLBAR 2 HÀNG THOÁNG ĐÃNG (ZERO CHÈN / ZERO CẮT NÚT)  -->
     <!-- ============================================================ -->
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5">
@@ -645,7 +741,111 @@
             <p class="text-sm text-slate-500 mt-2 leading-relaxed">
                 Để bảo mật thông tin khách hàng, mỗi cặp đôi có một đường link Album và Mã PIN riêng. Vui lòng mở đúng đường link do <b>HMT Studio</b> gửi qua Zalo nhé!
             </p>
+            <div class="mt-6">
+                <button onclick="enterWebAdminOverviewMode()"
+                        class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-extrabold text-xs sm:text-sm shadow-lg transition-all">
+                    <i class="fa-solid fa-crown"></i>
+                    <span>👑 Quản Trị Studio (Dành cho Thầy Thanh)</span>
+                </button>
+            </div>
         </div>
+
+        <!-- ============================================================ -->
+        <!-- 👑 CHẾ ĐỘ WEB ADMIN TỔNG QUAN TOÀN BỘ TIỆC CƯỚI (?admin=1)   -->
+        <!-- ============================================================ -->
+        <section id="webAdminOverviewView" class="hidden py-4 sm:py-6 space-y-5">
+            <!-- Admin Login Card -->
+            <div id="adminOverviewLoginCard" class="max-w-md mx-auto bg-white rounded-3xl p-6 sm:p-7 shadow-xl border border-slate-200 text-center space-y-4">
+                <div class="w-16 h-16 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center text-2xl mx-auto shadow-lg">
+                    <i class="fa-solid fa-crown"></i>
+                </div>
+                <div>
+                    <h2 class="font-serif text-2xl font-bold text-slate-900">HMT Studio — Web Admin</h2>
+                    <p class="text-xs text-slate-500 mt-1">Theo dõi tiến độ chọn ảnh, bình luận &amp; lượt xem của tất cả tiệc cưới ngay trên điện thoại hoặc máy tính</p>
+                </div>
+                <form onsubmit="handleAdminOverviewLogin(event)" class="space-y-3 text-left">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Mã PIN Quản Trị Studio (Master PIN):</label>
+                        <input type="password" id="adminMasterPinInput" placeholder="Nhập PIN quản trị..."
+                               class="lock-input" autocomplete="off">
+                    </div>
+                    <p id="adminLoginError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+                    <button id="btnAdminLoginSubmit" type="submit" class="lock-btn">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span>Mở Bảng Điều Khiển Quản Trị</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Admin Dashboard Content -->
+            <div id="adminOverviewDashboard" class="hidden space-y-4">
+                <!-- Banner cảnh báo nếu GAS chưa lên V3.5 -->
+                <div id="adminGasUpgradeAlert" class="hidden p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-900 text-xs sm:text-sm space-y-1">
+                    <div class="font-extrabold flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation text-amber-600"></i><span>Cần cập nhật Google Apps Script lên bản V3.5 (chỉ mất 20 giây)</span></div>
+                    <p>Máy chủ Cloud đang chạy bản V3.0 cũ nên chưa hỗ trợ API Tổng Quan Web Admin. Thầy mở App Desktop → Tab <b>Cài Đặt</b> → bấm <b>Copy Code Apps Script V3.5</b> → dán vào Google Apps Script và chọn <b>Triển khai phiên bản mới</b> nhé!</p>
+                </div>
+
+                <!-- Header Bar -->
+                <div class="bg-slate-900 text-white rounded-3xl p-4 sm:p-5 shadow-lg flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 flex items-center justify-center text-xl shadow">
+                            <i class="fa-solid fa-crown"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base sm:text-xl font-extrabold text-white">Tổng Quan Quản Trị — HMT Studio Pro V3.5</h2>
+                            <p id="adminOverviewUpdatedAt" class="text-xs text-slate-300">Đang đồng bộ dữ liệu Cloud 24/7...</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                        <button onclick="loadAdminOverviewData()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate"></i><span>Làm mới</span>
+                        </button>
+                        <button onclick="openChangeAdminPinModal()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center gap-1.5">
+                            <i class="fa-solid fa-key text-amber-300"></i><span>Đổi PIN Admin</span>
+                        </button>
+                        <button onclick="logoutWebAdmin()" class="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 flex items-center gap-1.5">
+                            <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Summary KPIs -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                        <div class="text-xs font-bold text-slate-500">Tổng số tiệc cưới</div>
+                        <div id="ovKpiTotal" class="text-2xl font-black text-slate-900 mt-1">0</div>
+                    </div>
+                    <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-200 shadow-sm">
+                        <div class="text-xs font-bold text-emerald-700">✅ Đã chốt chính thức</div>
+                        <div id="ovKpiSubmitted" class="text-2xl font-black text-emerald-700 mt-1">0</div>
+                    </div>
+                    <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200 shadow-sm">
+                        <div class="text-xs font-bold text-amber-700">☁️ Đang thả tim nháp</div>
+                        <div id="ovKpiDrafting" class="text-2xl font-black text-amber-700 mt-1">0</div>
+                    </div>
+                    <div class="bg-sky-50 rounded-2xl p-4 border border-sky-200 shadow-sm">
+                        <div class="text-xs font-bold text-sky-700">👁️ Tổng lượt ghé thăm</div>
+                        <div id="ovKpiVisits" class="text-2xl font-black text-sky-700 mt-1">0</div>
+                    </div>
+                </div>
+
+                <!-- Search & Filter -->
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+                    <input type="text" id="adminOverviewSearch" oninput="renderAdminOverviewCards()"
+                           placeholder="Tìm theo tên Dâu Rể hoặc mã album..."
+                           class="flex-1 min-w-[200px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+                        <button onclick="setAdminOverviewFilter('all')" id="ovFilterAll" class="px-3 py-2 rounded-xl bg-slate-900 text-white">Tất cả</button>
+                        <button onclick="setAdminOverviewFilter('submitted')" id="ovFilterSubmitted" class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">✅ Đã chốt</button>
+                        <button onclick="setAdminOverviewFilter('drafting')" id="ovFilterDrafting" class="px-3 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">☁️ Đang chọn</button>
+                        <button onclick="setAdminOverviewFilter('pending')" id="ovFilterPending" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">⏳ Chưa chọn</button>
+                    </div>
+                </div>
+
+                <!-- Album Cards Grid -->
+                <div id="adminOverviewGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+            </div>
+        </section>
 
         <div id="emptyState" class="hidden py-16 text-center">
             <div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-2xl text-slate-400 mx-auto mb-3">
@@ -942,6 +1142,32 @@
     </div>
 
     <!-- ============================================================ -->
+    <!-- 🔑 MODAL ĐỔI MÃ MASTER WEB ADMIN PIN                         -->
+    <!-- ============================================================ -->
+    <div id="changeAdminPinModal" class="hidden fixed inset-0 z-[2600] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target.id==='changeAdminPinModal') closeChangeAdminPinModal()">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-slate-800 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-key text-amber-500 mr-1.5"></i>Đổi Mã PIN Quản Trị</h3>
+                <button onclick="closeChangeAdminPinModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Mã PIN Quản Trị mới (tối thiểu 4 ký tự):</label>
+                    <input type="text" id="newMasterAdminPinInput" placeholder="Ví dụ: hmt2027pro"
+                           class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <p class="text-[11px] text-slate-500">Mã PIN mới sẽ áp dụng ngay lập tức cho cả Bảng Tổng Quan (?admin=1) và mọi Album khi Thầy mở bằng quyền Admin.</p>
+            </div>
+            <button id="btnSaveNewAdminPin" onclick="submitNewMasterAdminPin()"
+                    class="w-full py-3 rounded-xl font-extrabold text-white bg-slate-900 hover:bg-slate-800 text-sm transition-all">
+                Lưu Mã PIN Mới
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
     <!-- 🔔 8. TOAST NOTIFICATION                                    -->
     <!-- ============================================================ -->
     <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[3000] bg-slate-900/95 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2 text-xs sm:text-sm font-bold transition-all duration-300 -translate-y-24 opacity-0 border border-slate-700 backdrop-blur-md pointer-events-none">
@@ -986,11 +1212,18 @@
         let initialPinchDistance = null;
         let initialZoomOnPinch = 1.0;
 
-        // Trạng thái xác thực chính danh
-        let currentUserRole = 'official'; // 'official' | 'guest'
+        // Trạng thái xác thực chính danh & Web Admin V3.5
+        let currentUserRole = 'official'; // 'official' | 'guest' | 'admin'
         let activeUserPin = '';
         let coverPhotoId = 1;
         let isServerLockedMode = false;
+        let activeAdminReport = null;
+        let activeAdminSource = 'official'; // 'official' | 'draft' | 'guest'
+        let activeAdminSubIndex = 0;
+        let draftSyncTimer = null;
+        let adminOverviewAlbums = [];
+        let adminOverviewFilter = 'all';
+        let isAdminOverviewMode = false;
 
         function escapeHtml(str) {
             return String(str || '')
@@ -1036,6 +1269,7 @@
         }
 
         function updateRoleIndicators() {
+            const isAdmin = (currentUserRole === 'admin');
             const isOff = (currentUserRole === 'official');
             const headerBadge = document.getElementById('headerRoleBadge');
             const heroBadge = document.getElementById('heroRoleBadge');
@@ -1046,28 +1280,37 @@
             const btnSubmit = document.getElementById('btnFinalSubmitServer');
 
             if (headerBadge) {
-                headerBadge.className = isOff
-                    ? 'hidden sm:inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-rose-50 text-rose-700 border border-rose-200'
-                    : 'hidden sm:inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-sky-50 text-sky-700 border border-sky-200';
-                headerBadge.innerHTML = isOff
-                    ? '<i class="fa-solid fa-crown text-amber-500"></i><span>Dâu Rể (VIP)</span>'
-                    : '<i class="fa-solid fa-user-group text-sky-500"></i><span>Khách Mời</span>';
+                if (isAdmin) {
+                    headerBadge.className = 'hidden sm:inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-900 text-amber-300 border border-amber-400/50';
+                    headerBadge.innerHTML = '<i class="fa-solid fa-crown text-amber-400"></i><span>Quản Trị (Thầy Thanh)</span>';
+                } else {
+                    headerBadge.className = isOff
+                        ? 'hidden sm:inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-rose-50 text-rose-700 border border-rose-200'
+                        : 'hidden sm:inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-sky-50 text-sky-700 border border-sky-200';
+                    headerBadge.innerHTML = isOff
+                        ? '<i class="fa-solid fa-crown text-amber-500"></i><span>Dâu Rể (VIP)</span>'
+                        : '<i class="fa-solid fa-user-group text-sky-500"></i><span>Khách Mời</span>';
+                }
             }
 
             if (heroBadge) {
-                heroBadge.innerHTML = isOff
-                    ? '<i class="fa-solid fa-crown text-amber-400"></i><span>Đã xác thực: Cô Dâu &amp; Chú Rể (Chính thức)</span>'
-                    : '<i class="fa-solid fa-comments text-sky-300"></i><span>Chế độ: Bạn Bè / Khách Mời (Góp ý)</span>';
+                if (isAdmin) {
+                    heroBadge.innerHTML = '<i class="fa-solid fa-crown text-amber-400"></i><span>Chế độ: Quản Trị Viên Studio (Thầy Thanh)</span>';
+                } else {
+                    heroBadge.innerHTML = isOff
+                        ? '<i class="fa-solid fa-crown text-amber-400"></i><span>Đã xác thực: Cô Dâu &amp; Chú Rể (Chính thức)</span>'
+                        : '<i class="fa-solid fa-comments text-sky-300"></i><span>Chế độ: Bạn Bè / Khách Mời (Góp ý)</span>';
+                }
             }
 
             if (roleBanner && roleTitle && roleDesc && roleIcon && btnSubmit) {
-                if (isOff) {
+                if (isOff || isAdmin) {
                     roleBanner.className = 'p-3 rounded-2xl border-2 border-rose-300 bg-rose-50/70 flex items-center justify-between gap-2';
                     roleIcon.className = 'fa-solid fa-crown text-amber-300';
                     roleTitle.className = 'text-xs sm:text-sm font-extrabold text-rose-800';
-                    roleTitle.innerText = '👑 Cô Dâu & Chú Rể (Bản Chốt Chính Thức)';
+                    roleTitle.innerText = isAdmin ? '👑 Quản Trị Viên (Thầy Thanh)' : '👑 Cô Dâu & Chú Rể (Bản Chốt Chính Thức)';
                     roleDesc.className = 'text-[11px] text-rose-600 font-medium';
-                    roleDesc.innerText = 'Đã xác thực bằng Mã VIP — Studio dùng để xuất hình in';
+                    roleDesc.innerText = isAdmin ? 'Đang xem chế độ quản trị Studio HMT' : 'Đã xác thực bằng Mã VIP — Studio dùng để xuất hình in';
                     btnSubmit.className = 'w-full py-3.5 px-4 rounded-xl font-extrabold text-white bg-rose-600 hover:bg-rose-700 shadow-lg active:scale-95 flex items-center justify-center gap-2 text-sm transition-all';
                     btnSubmit.innerHTML = '<i class="fa-solid fa-crown text-amber-300"></i><span>GỬI BẢN CHỐT IN ẤN CHO STUDIO</span>';
                 } else {
@@ -1082,10 +1325,10 @@
                 }
             }
 
-            // Kiểm soát nút mở thư mục Google Drive: CHỈ hiện khi Dâu Rể & bật quyền
+            // Kiểm soát nút mở thư mục Google Drive: CHỈ hiện khi Admin hoặc Dâu Rể & bật quyền
             const driveBtn = document.getElementById('btnDownloadAll');
             if (driveBtn) {
-                if (isOff && albumConfig.showDriveButton && albumConfig.driveFolderUrl) {
+                if ((isAdmin || (isOff && albumConfig.showDriveButton)) && albumConfig.driveFolderUrl) {
                     driveBtn.href = albumConfig.driveFolderUrl;
                     driveBtn.classList.remove('hidden');
                     driveBtn.classList.add('hidden', 'md:flex');
@@ -1094,6 +1337,13 @@
                     driveBtn.classList.add('hidden');
                     driveBtn.classList.remove('md:flex');
                 }
+            }
+
+            // Hiện hoặc ẩn bảng Web Admin trên Album
+            const adminPanel = document.getElementById('webAdminAlbumPanel');
+            if (adminPanel) {
+                if (isAdmin && activeAdminReport) adminPanel.classList.remove('hidden');
+                else adminPanel.classList.add('hidden');
             }
         }
 
@@ -1178,7 +1428,18 @@
             }
         }
 
+        function revealAdminLoginOnClosed() {
+            document.getElementById('lockForm')?.classList.remove('hidden');
+            const nameInput = document.getElementById('lockUserNameInput');
+            if (nameInput && !nameInput.value) nameInput.value = 'Thầy Thanh (Admin)';
+            setTimeout(() => document.getElementById('albumPasswordInput')?.focus(), 80);
+        }
+
         function initPasswordProtection() {
+            if (isAdminOverviewMode) {
+                document.getElementById('lockScreen')?.classList.add('hidden');
+                return;
+            }
             const activeId = albumConfig.id || albumConfig.albumId;
             if (!activeId) {
                 document.getElementById('lockScreen').classList.add('hidden');
@@ -1191,6 +1452,14 @@
             if (metaEl && (albumConfig.totalPhotos || photos.length)) {
                 metaEl.innerText = `📸 ${photos.length || albumConfig.totalPhotos} ảnh Ultra HD • Gói chọn tối đa ${albumConfig.maxPhotos || 100} ảnh`;
                 metaEl.classList.remove('hidden');
+            }
+
+            // Tự động mở bằng Master Admin PIN nếu đi từ trang Tổng Quan (?autoadmin=1)
+            const urlParams = new URLSearchParams(window.location.search);
+            const autoAdminPin = sessionStorage.getItem('hmt_master_admin_pin');
+            if (urlParams.get('autoadmin') === '1' && autoAdminPin && photos.length === 0) {
+                authenticateWithCloud(activeId, autoAdminPin, 'Thầy Thanh (Admin)', true);
+                return;
             }
 
             if (albumConfig.isClosed) {
@@ -1249,7 +1518,14 @@
 
                 if (data && data.status === 'ok' && data.album) {
                     isServerLockedMode = false;
-                    currentUserRole = (data.role === 'guest') ? 'guest' : 'official';
+                    if (data.role === 'admin') {
+                        currentUserRole = 'admin';
+                        activeAdminReport = data.adminReport || null;
+                        sessionStorage.setItem('hmt_master_admin_pin', pin);
+                    } else {
+                        currentUserRole = (data.role === 'guest') ? 'guest' : 'official';
+                        activeAdminReport = null;
+                    }
                     activeUserPin = pin;
 
                     sessionStorage.setItem(`hmt_unlocked_${activeId}`, 'true');
@@ -1258,7 +1534,35 @@
                     sessionStorage.setItem(`hmt_user_name_${activeId}`, userName || data.album.clientName || 'Khách Hàng');
 
                     applyCustomAlbumData(data.album, true);
-                    unlockScreenVisual(userName || data.album.clientName || 'Bạn');
+
+                    if (currentUserRole === 'admin' && activeAdminReport) {
+                        renderAdminAlbumPanel();
+                    } else if (Array.isArray(data.savedSelections) && data.savedSelections.length > 0) {
+                        // Khôi phục bản nháp Cloud nếu máy/trình duyệt hiện tại chưa có ảnh nào được chọn
+                        const localCount = photos.filter(p => p.selected || p.comment.trim()).length;
+                        if (localCount === 0) {
+                            const mapCloud = {};
+                            data.savedSelections.forEach(it => {
+                                if (it && it.filename) mapCloud[String(it.filename).toLowerCase()] = it;
+                            });
+                            let restored = 0;
+                            photos.forEach(p => {
+                                const hit = mapCloud[p.filename.toLowerCase()];
+                                if (hit) {
+                                    p.selected = true;
+                                    p.comment = hit.comment || '';
+                                    restored++;
+                                }
+                            });
+                            if (restored > 0) {
+                                saveToStorage(true);
+                                renderGrid();
+                                setTimeout(() => showToast(`☁️ Đã khôi phục ${restored} ảnh bạn đã chọn trước đó!`), 800);
+                            }
+                        }
+                    }
+
+                    unlockScreenVisual(currentUserRole === 'admin' ? 'Thầy Thanh (Admin)' : (userName || data.album.clientName || 'Bạn'));
                     return;
                 }
 
@@ -1302,7 +1606,9 @@
             ls.style.opacity = '0';
             ls.style.transition = 'opacity 0.28s ease';
             setTimeout(() => ls.classList.add('hidden'), 280);
-            const roleText = currentUserRole === 'official' ? '👑 Dâu Rể (Chính thức)' : '👥 Khách mời (Góp ý)';
+            const roleText = currentUserRole === 'admin'
+                ? '👑 Quản Trị Studio'
+                : (currentUserRole === 'official' ? '👑 Dâu Rể (Chính thức)' : '👥 Khách mời (Góp ý)');
             showToast(`🎉 Xin chào ${userName} (${roleText})`);
         }
 
@@ -1401,14 +1707,77 @@
                 document.getElementById('themeMenu')?.classList.add('hidden');
         });
 
-        // ===== AUTO-SAVE LOCALSTORAGE =====
-        function saveToStorage() {
+        // ===== AUTO-SAVE LOCALSTORAGE + AUTO-SYNC CLOUD DRAFT (V3.5) =====
+        function saveToStorage(skipCloudSync = false) {
             try {
-                if (!albumConfig.id) return;
+                if (!albumConfig.id || currentUserRole === 'admin') return;
                 localStorage.setItem(`hmt_sel_${albumConfig.id}`, JSON.stringify(
                     photos.map(p => ({ fn: p.filename, s: p.selected, c: p.comment }))
                 ));
+                if (!skipCloudSync) {
+                    scheduleDraftSync();
+                }
             } catch(e) {}
+        }
+
+        function updateCloudSyncBadge(text, style = 'ok') {
+            const badge = document.getElementById('cloudSyncBadge');
+            if (!badge) return;
+            if (!text) {
+                badge.classList.add('hidden');
+                return;
+            }
+            badge.classList.remove('hidden');
+            if (style === 'syncing') {
+                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200';
+            } else if (style === 'warn') {
+                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200';
+            } else {
+                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+            }
+            badge.innerText = text;
+        }
+
+        function scheduleDraftSync() {
+            if (currentUserRole === 'admin' || !albumConfig.id) return;
+            const pin = activeUserPin || sessionStorage.getItem(`hmt_auth_pin_${albumConfig.id}`) || '';
+            if (!pin) return;
+            updateCloudSyncBadge('☁️ Đang lưu nháp lên Cloud...', 'syncing');
+            clearTimeout(draftSyncTimer);
+            draftSyncTimer = setTimeout(() => syncDraftToCloud(), 3000);
+        }
+
+        async function syncDraftToCloud() {
+            if (currentUserRole === 'admin' || !albumConfig.id) return;
+            const activeId = albumConfig.id || albumConfig.albumId;
+            const pin = activeUserPin || sessionStorage.getItem(`hmt_auth_pin_${activeId}`) || '';
+            if (!pin) return;
+            const selected = photos.filter(p => p.selected || p.comment.trim());
+            const webhookUrl = albumConfig.googleSheetWebhook || CLOUD_WEBHOOK_URL;
+            const selectorName = sessionStorage.getItem(`hmt_user_name_${activeId}`) || albumConfig.clientName || 'Khách hàng';
+
+            try {
+                const res = await fetch(webhookUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'save_draft',
+                        albumId: activeId,
+                        albumTitle: albumConfig.title,
+                        pin: pin,
+                        selectorName: selectorName,
+                        selections: selected.map(p => ({ filename: p.filename, comment: p.comment.trim() }))
+                    })
+                });
+                const resData = await res.json();
+                if (resData && resData.status === 'ok') {
+                    updateCloudSyncBadge(`☁️ Đã lưu nháp ${selected.length} ảnh (Nhớ bấm Gửi Studio khi chốt)`, 'ok');
+                } else {
+                    updateCloudSyncBadge('☁️ Đã lưu trên máy (Nhớ bấm Gửi Studio khi chốt)', 'warn');
+                }
+            } catch (err) {
+                updateCloudSyncBadge('☁️ Đã lưu trên máy (Nhớ bấm Gửi Studio khi chốt)', 'warn');
+            }
         }
         function loadFromStorage() {
             try {
@@ -1482,10 +1851,14 @@
                         ${isPicked ? `<div class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-rose-600 text-white flex items-center gap-1 text-[10px] shadow-md font-extrabold pointer-events-none"><i class="fa-solid fa-heart"></i><span>ĐÃ CHỌN</span></div>` : ''}
                         ${safeCmt ? `<div class="absolute top-2.5 right-2.5 px-2 py-1 rounded-lg bg-amber-500 text-white text-[10px] font-bold shadow pointer-events-none"><i class="fa-solid fa-comment-dots"></i></div>` : ''}
                     </div>
-                    <div class="px-2.5 py-2 flex items-center justify-between ${footerBg} border-t">
-                        <div class="min-w-0 mr-1 cursor-pointer" onclick="openLightbox(${p.id})">
+                    <div class="px-2.5 py-2 flex items-start justify-between ${footerBg} border-t gap-1.5">
+                        <div class="min-w-0 flex-1 cursor-pointer" onclick="openLightbox(${p.id})">
                             <span class="text-xs font-bold ${fileCls} truncate block">${safeFn}</span>
-                            ${safeCmt ? `<p class="text-[10px] text-amber-500 truncate font-semibold">${safeCmt}</p>` : `<span class="text-[10px] text-slate-400">Chưa ghi chú</span>`}
+                            ${safeCmt
+                                ? (currentUserRole === 'admin'
+                                    ? `<div class="mt-1 p-1.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-semibold leading-snug break-words"><i class="fa-solid fa-comment-dots text-amber-500 mr-1"></i>${safeCmt}</div>`
+                                    : `<p class="text-[10px] text-amber-500 truncate font-semibold">${safeCmt}</p>`)
+                                : `<span class="text-[10px] text-slate-400">Chưa ghi chú</span>`}
                         </div>
                         <div class="flex items-center gap-1 flex-shrink-0">
                             <button onclick="downloadCardPhoto(${p.id}, event)"
@@ -1664,7 +2037,7 @@
             const isPicked = p.selected || p.comment.trim();
             if (isPicked) {
                 btn.className = 'w-full py-3.5 px-5 rounded-2xl font-black text-sm sm:text-base flex items-center justify-center gap-2 active:scale-95 bg-gradient-to-r from-rose-500 via-pink-500 to-rose-600 text-white heart-pop shadow-xl shadow-rose-500/30 border border-white/20';
-                btn.innerHTML = '<i class="fa-solid fa-heart text-amber-300 text-lg"></i><span>❤️ ĐÃ CHỌN ẢNH NÀY (ĐÃ LƯU TỰ ĐỘNG)</span>';
+                btn.innerHTML = '<i class="fa-solid fa-heart text-amber-300 text-lg"></i><span>❤️ ĐÃ CHỌN ẢNH NÀY (Xong nhớ bấm "Gửi Studio" góc trên)</span>';
                 badge.classList.remove('hidden');
             } else {
                 btn.className = 'w-full py-3.5 px-5 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 active:scale-95 bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md shadow-lg transition-all';
@@ -1998,6 +2371,7 @@
                 closeSubmitModal();
                 closeMessageModal();
                 closeIosSaveModal();
+                closeChangeAdminPinModal();
             }
             if (isLbOpen) {
                 if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
@@ -2095,10 +2469,9 @@
             }
 
             try {
-                await fetch(webhookUrl, {
+                const res = await fetch(webhookUrl, {
                     method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
                         action: 'send_message',
                         albumId: activeId,
@@ -2109,11 +2482,15 @@
                         device: detectDeviceLabel()
                     })
                 });
+                const resData = await res.json();
+                if (!resData || resData.status !== 'ok') {
+                    throw new Error((resData && resData.message) || 'Server error');
+                }
                 document.getElementById('msgContentInput').value = '';
                 closeMessageModal();
                 showToast('💬 Đã gửi lời nhắn thẳng tới Thầy Thanh (HMT Studio)!');
             } catch (err) {
-                showToast('⚠️ Chưa gửi được tin nhắn, vui lòng thử lại!');
+                showToast('⚠️ Chưa gửi được tin nhắn lên máy chủ, vui lòng kiểm tra mạng và thử lại!');
             } finally {
                 if (btn) {
                     btn.disabled = false;
@@ -2191,18 +2568,30 @@
             sessionStorage.setItem(`hmt_submitted_${activeId}`, 'true');
 
             let cloudOk = false;
+            let serverReceiptId = '';
+            let serverErrorMsg = '';
             const webhookUrl = albumConfig.googleSheetWebhook || CLOUD_WEBHOOK_URL;
             if (webhookUrl) {
                 try {
-                    await fetch(webhookUrl, {
+                    const res = await fetch(webhookUrl, {
                         method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                         body: JSON.stringify(payload)
                     });
-                    cloudOk = true;
+                    if (res.ok) {
+                        const resData = await res.json();
+                        if (resData && resData.status === 'ok') {
+                            cloudOk = true;
+                            serverReceiptId = resData.receiptId || '';
+                        } else {
+                            serverErrorMsg = (resData && resData.message) || 'Máy chủ chưa xác nhận lưu.';
+                        }
+                    } else {
+                        serverErrorMsg = `Lỗi máy chủ HTTP ${res.status}`;
+                    }
                 } catch(e) {
                     console.warn('Lỗi gửi Webhook Google Sheets:', e);
+                    serverErrorMsg = 'Mất kết nối mạng hoặc máy chủ đang bận.';
                 }
             }
 
@@ -2229,30 +2618,50 @@
                 btn.innerHTML = origHtml;
             }
 
+            if (cloudOk) {
+                sessionStorage.setItem(`hmt_submitted_${activeId}`, 'true');
+                updateCloudSyncBadge(`✅ Đã gửi chốt ${selected.length} ảnh về Studio`, 'ok');
+            }
+
             closeSubmitModal();
-            showSuccessOverlay(payload, savedServerFile, cloudOk);
+            showSuccessOverlay(payload, savedServerFile, cloudOk, serverReceiptId, serverErrorMsg);
         }
 
-        function showSuccessOverlay(payload, savedFile, cloudOk = true) {
+        function showSuccessOverlay(payload, savedFile, cloudOk = true, serverReceiptId = '', serverErrorMsg = '') {
             const overlay = document.getElementById('successOverlay');
             const sumEl = document.getElementById('successSummary');
-            const receiptCode = 'HMT-' + Date.now().toString().slice(-6);
+            const cardTitle = overlay?.querySelector('h3');
+            const cardSub = overlay?.querySelector('p');
+            const receiptCode = serverReceiptId || ('LOCAL-' + Date.now().toString().slice(-6));
             const sentTime = new Date().toLocaleString('vi-VN');
+
+            if (cardTitle) {
+                cardTitle.innerText = cloudOk ? 'Đã Gửi Danh Sách Thành Công!' : '⚠️ Chưa Xác Nhận Gửi Lên Cloud!';
+                cardTitle.className = cloudOk ? 'text-xl font-extrabold text-slate-900' : 'text-xl font-extrabold text-amber-700';
+            }
+            if (cardSub) {
+                cardSub.innerText = cloudOk
+                    ? 'Biên nhận thật từ máy chủ Google Sheet Studio HMT 24/7'
+                    : 'Đường truyền mạng đang gián đoạn — vui lòng bấm Thử Gửi Lại hoặc tải file .TXT gửi Zalo cho Thầy!';
+            }
+
             sumEl.innerHTML = `
-                <div><b>Mã biên nhận:</b> <span class="font-mono text-sky-700 font-bold">${receiptCode}</span></div>
+                <div><b>Mã biên nhận:</b> <span class="font-mono ${cloudOk ? 'text-sky-700' : 'text-amber-700'} font-bold">${escapeHtml(receiptCode)}</span></div>
                 <div><b>Album:</b> ${escapeHtml(payload.albumTitle)}</div>
                 <div><b>Người gửi:</b> ${escapeHtml(payload.customerName)}</div>
                 <div><b>Phân loại:</b> ${payload.isOfficial ? '<span class="text-rose-600 font-extrabold">👑 Bản chốt in ấn chính thức</span>' : '<span class="text-sky-600 font-bold">👥 Bản góp ý tham khảo</span>'}</div>
                 ${payload.customerPhone ? `<div><b>SĐT/Zalo:</b> ${escapeHtml(payload.customerPhone)}</div>` : ''}
                 <div><b>Số lượng đã chọn:</b> <b class="text-emerald-700">${payload.selections.length} ảnh</b></div>
                 <div><b>Thời gian nhận:</b> ${sentTime}</div>
-                <div class="text-emerald-700 font-bold pt-1 border-t border-slate-200 mt-1">
-                    <i class="fa-solid fa-cloud-arrow-up mr-1"></i>${cloudOk ? 'Đã lưu an toàn vào Google Sheet & báo Gmail Studio HMT 24/7!' : 'Đã ghi nhận cục bộ — vui lòng tải thêm file .TXT dự phòng.'}
+                <div class="${cloudOk ? 'text-emerald-700' : 'text-rose-700'} font-bold pt-1 border-t border-slate-200 mt-1">
+                    <i class="fa-solid ${cloudOk ? 'fa-cloud-arrow-up' : 'fa-triangle-exclamation'} mr-1"></i>${cloudOk
+                        ? 'Đã lưu an toàn vào Google Sheet & báo Gmail Studio HMT 24/7!'
+                        : ('Chưa lưu được lên Cloud (' + escapeHtml(serverErrorMsg || 'Lỗi mạng') + '). Hãy bấm tải .TXT dự phòng hoặc gửi lại!')}
                 </div>
                 ${savedFile ? `<div class="text-sky-700 text-[11px]"><b>Mã lưu máy Studio:</b> ${escapeHtml(savedFile)}</div>` : ''}
             `;
             overlay?.classList.add('show');
-            showToast('🎉 Đã gửi danh sách chọn ảnh thành công về Studio HMT!');
+            showToast(cloudOk ? '🎉 Đã gửi danh sách chọn ảnh thành công về Studio HMT!' : '⚠️ Chưa xác nhận lưu Cloud — vui lòng tải .TXT dự phòng hoặc thử lại!');
         }
 
         function closeSuccessOverlay() {
@@ -2300,11 +2709,603 @@
             toastTimer = setTimeout(() => t.classList.add('-translate-y-24', 'opacity-0'), 2800);
         }
 
-        // ===== BỘ NẠP ĐA ALBUM BẢO MẬT V3.0 =====
+        // ============================================================
+        // 👑 WEB ADMIN ENGINE V3.5 (TRỰC TIẾP TRÊN ALBUM & TỔNG QUAN)
+        // ============================================================
+        function renderAdminAlbumPanel() {
+            const panel = document.getElementById('webAdminAlbumPanel');
+            if (!panel || !activeAdminReport) return;
+            panel.classList.remove('hidden');
+
+            const rep = activeAdminReport;
+            const st = rep.stats || {};
+            const idTag = document.getElementById('adminAlbumIdTag');
+            if (idTag) idTag.innerText = albumConfig.id || albumConfig.albumId || '';
+
+            // KPI 1: Tiến độ chọn ảnh
+            const kpiSt = document.getElementById('adminKpiStatus');
+            const kpiStSub = document.getElementById('adminKpiStatusSub');
+            if (rep.latestOfficialSubmission) {
+                const sub = rep.latestOfficialSubmission;
+                kpiSt.innerText = `✅ Đã chốt ${sub.totalCount} ảnh`;
+                kpiSt.className = 'text-sm sm:text-base font-extrabold text-emerald-400 mt-1';
+                kpiStSub.innerText = (sub.rescuedFrom ? `[Khôi phục từ ${sub.rescuedFrom}] ` : '') + (sub.time || '');
+            } else if (rep.officialDraft && rep.officialDraft.count > 0) {
+                kpiSt.innerText = `☁️ Đang chọn nháp (${rep.officialDraft.count} ảnh)`;
+                kpiSt.className = 'text-sm sm:text-base font-extrabold text-amber-300 mt-1';
+                kpiStSub.innerText = `Chưa bấm Gửi Studio • Lưu lúc ${rep.officialDraft.time || ''}`;
+            } else if (st.totalVisits > 0) {
+                kpiSt.innerText = '👁️ Đã mở xem, chưa chọn';
+                kpiSt.className = 'text-sm sm:text-base font-extrabold text-sky-300 mt-1';
+                kpiStSub.innerText = `Lần mở gần nhất: ${st.lastVisitTime || ''}`;
+            } else {
+                kpiSt.innerText = '⏳ Chưa ai mở link';
+                kpiSt.className = 'text-sm sm:text-base font-extrabold text-slate-300 mt-1';
+                kpiStSub.innerText = 'Chưa có lượt truy cập nào';
+            }
+
+            // KPI 2: Lượt ghé thăm
+            document.getElementById('adminKpiVisits').innerText = `👑 ${st.vipVisits || 0} Dâu Rể | 👥 ${st.guestVisits || 0} Khách`;
+            document.getElementById('adminKpiVisitsSub').innerText = st.lastVipVisitTime
+                ? `Dâu Rể mở: ${st.lastVipVisitTime} (${st.lastVipDevice || 'Web'})`
+                : (st.lastVisitTime ? `Mở gần nhất: ${st.lastVisitTime}` : 'Chưa có lượt mở');
+
+            // KPI 3: Bình luận & Lời nhắn
+            const activeSub = rep.latestOfficialSubmission || rep.officialDraft;
+            const cmtCount = activeSub
+                ? (activeSub.selections || []).filter(x => x.comment && String(x.comment).trim()).length
+                : 0;
+            document.getElementById('adminKpiComments').innerText = `💬 ${cmtCount} ảnh có ghi chú`;
+            document.getElementById('adminKpiCommentsSub').innerText = `📩 ${st.messagesCount || 0} lời nhắn nhanh`;
+
+            // KPI 4: PIN & Trạng thái khóa
+            const pinStr = albumConfig.guestPin
+                ? `VIP: ${albumConfig.bridePin || '1234'} | Khách: ${albumConfig.guestPin}`
+                : `VIP: ${albumConfig.bridePin || '1234'}`;
+            document.getElementById('adminKpiPins').innerText = pinStr;
+            const lockSub = document.getElementById('adminKpiLockSub');
+            const btnLock = document.getElementById('btnAdminToggleLock');
+            if (albumConfig.isClosed) {
+                lockSub.innerText = '🔒 Đang khóa (khách không vào được)';
+                lockSub.className = 'text-[11px] text-rose-300 mt-0.5';
+                if (btnLock) btnLock.innerHTML = '<i class="fa-solid fa-lock-open"></i><span>Mở Lại Album</span>';
+            } else {
+                lockSub.innerText = '🔓 Đang mở cho Dâu Rể chọn ảnh';
+                lockSub.className = 'text-[11px] text-emerald-300 mt-0.5';
+                if (btnLock) btnLock.innerHTML = '<i class="fa-solid fa-lock"></i><span>Khóa Album</span>';
+            }
+
+            // Dropdown các phiên bản nộp nếu có nhiều lần gửi
+            const selEl = document.getElementById('adminSubVersionSelect');
+            const officialSubs = (rep.submissions || []).filter(s => s.isOfficial);
+            if (selEl) {
+                if (officialSubs.length > 1) {
+                    selEl.innerHTML = officialSubs.map((s, idx) =>
+                        `<option value="${idx}">Lần gửi #${officialSubs.length - idx}: ${s.totalCount} ảnh (${s.time})</option>`
+                    ).join('');
+                    selEl.classList.remove('hidden');
+                } else {
+                    selEl.classList.add('hidden');
+                }
+            }
+
+            // Nạp dữ liệu mặc định lên lưới (ưu tiên Bản Chốt Chính Thức -> Bản Nháp -> Khách)
+            activeAdminSubIndex = 0;
+            if (officialSubs.length > 0) switchAdminPhotoSource('official');
+            else if (rep.officialDraft && rep.officialDraft.count > 0) switchAdminPhotoSource('draft');
+            else switchAdminPhotoSource('guest');
+
+            // Đổ danh sách Lịch sử Ghé thăm
+            const visList = document.getElementById('adminVisitsList');
+            const visits = rep.visits || [];
+            document.getElementById('adminDrawerVisCount').innerText = visits.length;
+            if (visList) {
+                if (!visits.length) {
+                    visList.innerHTML = '<div class="text-slate-400 py-3 text-center">Chưa có lịch sử ghé thăm nào.</div>';
+                } else {
+                    visList.innerHTML = visits.map(v => `
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-white/5 border border-white/5">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="font-mono text-[11px] text-slate-400 flex-shrink-0">${escapeHtml(v.time)}</span>
+                                <span class="font-bold ${v.role.includes('Dâu Rể') ? 'text-amber-300' : 'text-sky-300'}">${escapeHtml(v.role)}</span>
+                                <span class="text-white font-semibold truncate">${escapeHtml(v.visitorName)}</span>
+                            </div>
+                            <div class="flex items-center gap-2 text-[11px]">
+                                <span class="text-slate-300">${escapeHtml(v.actionText)}</span>
+                                <span class="px-2 py-0.5 rounded-lg bg-white/10 text-slate-300">${escapeHtml(v.device)}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+        }
+
+        function switchAdminPhotoSource(src) {
+            if (!activeAdminReport) return;
+            activeAdminSource = src;
+            const rep = activeAdminReport;
+
+            const btnMap = {
+                official: document.getElementById('adminSrcOfficial'),
+                draft: document.getElementById('adminSrcDraft'),
+                guest: document.getElementById('adminSrcGuest')
+            };
+            Object.keys(btnMap).forEach(k => {
+                const b = btnMap[k];
+                if (!b) return;
+                b.className = (k === src)
+                    ? 'px-3 py-1.5 rounded-xl bg-rose-600 text-white shadow'
+                    : 'px-3 py-1.5 rounded-xl bg-white/10 text-slate-200 hover:bg-white/20';
+            });
+
+            let sourceItems = [];
+            let generalNote = '';
+            if (src === 'official') {
+                const officialSubs = (rep.submissions || []).filter(s => s.isOfficial);
+                const chosen = officialSubs[activeAdminSubIndex] || officialSubs[0];
+                if (chosen) {
+                    sourceItems = chosen.selections || [];
+                    generalNote = chosen.generalNote || '';
+                }
+            } else if (src === 'draft') {
+                if (rep.officialDraft) sourceItems = rep.officialDraft.selections || [];
+            } else if (src === 'guest') {
+                const guestSubs = (rep.submissions || []).filter(s => !s.isOfficial);
+                if (guestSubs.length) {
+                    sourceItems = guestSubs[0].selections || [];
+                    generalNote = guestSubs[0].generalNote || '';
+                } else if (rep.guestDraft) {
+                    sourceItems = rep.guestDraft.selections || [];
+                }
+            }
+
+            const mapSel = {};
+            sourceItems.forEach(it => {
+                if (it && it.filename) mapSel[String(it.filename).toLowerCase()] = it;
+            });
+            photos.forEach(p => {
+                const hit = mapSel[p.filename.toLowerCase()];
+                if (hit) {
+                    p.selected = true;
+                    p.comment = hit.comment || '';
+                } else {
+                    p.selected = false;
+                    p.comment = '';
+                }
+            });
+
+            // Cập nhật Drawer Bình Luận
+            const commentedPhotos = photos.filter(p => p.comment && p.comment.trim());
+            const msgs = rep.messages || [];
+            document.getElementById('adminDrawerCmtCount').innerText = commentedPhotos.length + msgs.length + (generalNote ? 1 : 0);
+            const cmtList = document.getElementById('adminCommentsList');
+            if (cmtList) {
+                let html = '';
+                if (generalNote) {
+                    html += `<div class="p-2.5 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-100"><b>📌 Lời dặn chung khi chốt ảnh:</b> ${escapeHtml(generalNote)}</div>`;
+                }
+                if (msgs.length) {
+                    html += msgs.map(m => `
+                        <div class="p-2.5 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-100">
+                            <div class="text-[10px] text-sky-300 font-bold mb-0.5">${escapeHtml(m.time)} • ${escapeHtml(m.role)} — ${escapeHtml(m.visitorName)}</div>
+                            <div>${escapeHtml(m.actionText)}</div>
+                        </div>
+                    `).join('');
+                }
+                if (commentedPhotos.length) {
+                    html += commentedPhotos.map(p => `
+                        <div onclick="openLightbox(${p.id})" class="cursor-pointer p-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 flex items-start justify-between gap-3 transition-all">
+                            <div class="min-w-0">
+                                <div class="font-bold text-amber-300">${escapeHtml(p.filename)}</div>
+                                <div class="text-white mt-0.5">${escapeHtml(p.comment)}</div>
+                            </div>
+                            <span class="px-2 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-extrabold flex-shrink-0">Xem ảnh</span>
+                        </div>
+                    `).join('');
+                }
+                if (!html) {
+                    html = '<div class="text-slate-400 py-3 text-center">Chưa có bình luận hay lời nhắn nào trong nguồn đang chọn.</div>';
+                }
+                cmtList.innerHTML = html;
+            }
+
+            renderGrid();
+        }
+
+        function onAdminSubmissionVersionChange(idx) {
+            activeAdminSubIndex = parseInt(idx, 10) || 0;
+            switchAdminPhotoSource('official');
+        }
+
+        function toggleAdminDrawer(which) {
+            const cmt = document.getElementById('adminCommentsDrawer');
+            const vis = document.getElementById('adminVisitsDrawer');
+            if (which === 'comments') {
+                cmt?.classList.toggle('hidden');
+                vis?.classList.add('hidden');
+            } else {
+                vis?.classList.toggle('hidden');
+                cmt?.classList.add('hidden');
+            }
+        }
+
+        async function refreshAdminAlbumReport() {
+            const activeId = albumConfig.id || albumConfig.albumId;
+            const pin = sessionStorage.getItem('hmt_master_admin_pin') || activeUserPin;
+            if (!activeId || !pin) return;
+            showToast('🔄 Đang tải lại số liệu mới nhất từ Cloud...');
+            await authenticateWithCloud(activeId, pin, 'Thầy Thanh (Admin)', true);
+        }
+
+        async function adminToggleCurrentAlbumLock() {
+            const activeId = albumConfig.id || albumConfig.albumId;
+            const pin = sessionStorage.getItem('hmt_master_admin_pin') || activeUserPin;
+            if (!activeId || !pin) return;
+            const nextState = !Boolean(albumConfig.isClosed);
+            try {
+                const res = await fetch(albumConfig.googleSheetWebhook || CLOUD_WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'admin_quick_toggle',
+                        adminPin: pin,
+                        albumId: activeId,
+                        isClosed: nextState
+                    })
+                });
+                const data = await res.json();
+                if (data && data.status === 'ok') {
+                    albumConfig.isClosed = nextState;
+                    renderAdminAlbumPanel();
+                    showToast(nextState ? '🔒 Đã khóa bảo mật Album!' : '🔓 Đã mở lại Album cho Dâu Rể!');
+                } else {
+                    showToast('⚠️ Không thể đổi trạng thái khóa: ' + ((data && data.message) || 'Lỗi'));
+                }
+            } catch (e) {
+                showToast('⚠️ Lỗi kết nối khi đổi trạng thái khóa.');
+            }
+        }
+
+        function buildZaloInviteMessage(aid, title, clientName, bridePin, guestPin, maxPhotos) {
+            const base = window.location.origin + window.location.pathname.replace(/index\.html$/, '');
+            const link = `${base}p/${encodeURIComponent(aid)}.html`;
+            let msg = `Dạ HMT Studio xin chào ${clientName || 'hai em'} ạ ❤️\n`;
+            msg += `Studio xin gửi link Album ảnh: ${title}\n\n`;
+            msg += `👉 Link mở xem & chọn ảnh: ${link}\n`;
+            msg += `👑 Mã PIN VIP (Cô Dâu & Chú Rể chốt in): ${bridePin || '1234'}\n`;
+            if (guestPin) msg += `👥 Mã PIN Khách mời (Bạn bè xem & góp ý): ${guestPin}\n`;
+            msg += `📌 Số lượng gói chọn: Tối đa ${maxPhotos || 100} ảnh\n\n`;
+            msg += `💡 Hướng dẫn nhanh:\n`;
+            msg += `+ Thả ❤️ vào các ảnh hai em chọn (có thể ghi chú chỉnh sửa ngay dưới ảnh)\n`;
+            msg += `+ Chọn xong nhớ bấm nút "Gửi Studio" màu đỏ góc trên phải để Studio xuất hình\n`;
+            msg += `Hai em chọn xong thì nhắn Thầy biết nhé!`;
+            return msg;
+        }
+
+        async function copyAdminZaloMessage() {
+            const msg = buildZaloInviteMessage(
+                albumConfig.id || albumConfig.albumId,
+                albumConfig.title,
+                albumConfig.clientName,
+                albumConfig.bridePin,
+                albumConfig.guestPin,
+                albumConfig.maxPhotos
+            );
+            try {
+                await navigator.clipboard.writeText(msg);
+                showToast('📋 Đã copy tin nhắn Zalo kèm Mã PIN!');
+            } catch (e) {
+                prompt('Copy tin nhắn Zalo:', msg);
+            }
+        }
+
+        function openAdminOverviewFromAlbum() {
+            const base = window.location.origin + window.location.pathname;
+            window.location.href = `${base}?admin=1`;
+        }
+
+        // ===== CHẾ ĐỘ WEB ADMIN TỔNG QUAN (?admin=1) =====
+        function enterWebAdminOverviewMode() {
+            isAdminOverviewMode = true;
+            document.getElementById('lockScreen')?.classList.add('hidden');
+            document.getElementById('heroCoverBanner')?.classList.add('hidden');
+            document.getElementById('webAdminAlbumPanel')?.classList.add('hidden');
+            document.getElementById('welcomeLandingState')?.classList.add('hidden');
+            document.getElementById('photoGrid')?.classList.add('hidden');
+            document.getElementById('emptyState')?.classList.add('hidden');
+            // Ẩn toolbar, thanh quota khách & mobile bottom bar khi ở chế độ Admin Tổng Quan
+            const toolbarWrap = document.getElementById('tabAll')?.closest('.max-w-7xl');
+            if (toolbarWrap) toolbarWrap.classList.add('hidden');
+            const quotaWrap = document.getElementById('quotaProgressBar')?.closest('.pb-2');
+            if (quotaWrap) quotaWrap.classList.add('hidden');
+            const mobileBar = document.getElementById('mobileCountSelected')?.closest('.fixed');
+            if (mobileBar) mobileBar.classList.add('hidden');
+            document.getElementById('headerSubmitBtn')?.classList.add('hidden');
+            document.getElementById('webAdminOverviewView')?.classList.remove('hidden');
+
+            document.title = 'HMT Studio — Web Admin Tổng Quan';
+            const headerTitle = document.getElementById('headerAlbumTitle');
+            if (headerTitle) headerTitle.innerText = 'HMT Studio — Bảng Điều Khiển Quản Trị';
+
+            const savedAdminPin = sessionStorage.getItem('hmt_master_admin_pin');
+            if (savedAdminPin) {
+                loadAdminOverviewData(savedAdminPin);
+            } else {
+                document.getElementById('adminOverviewLoginCard')?.classList.remove('hidden');
+                document.getElementById('adminOverviewDashboard')?.classList.add('hidden');
+                setTimeout(() => document.getElementById('adminMasterPinInput')?.focus(), 100);
+            }
+        }
+
+        async function handleAdminOverviewLogin(e) {
+            if (e) e.preventDefault();
+            const pin = document.getElementById('adminMasterPinInput')?.value.trim();
+            const errEl = document.getElementById('adminLoginError');
+            if (!pin) {
+                if (errEl) { errEl.innerText = 'Vui lòng nhập Mã PIN Quản Trị!'; errEl.classList.remove('hidden'); }
+                return;
+            }
+            if (errEl) errEl.classList.add('hidden');
+            await loadAdminOverviewData(pin);
+        }
+
+        async function loadAdminOverviewData(pinOverride = '') {
+            const pin = pinOverride || sessionStorage.getItem('hmt_master_admin_pin') || '';
+            if (!pin) return;
+            const btn = document.getElementById('btnAdminLoginSubmit');
+            const errEl = document.getElementById('adminLoginError');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang kết nối Cloud...</span>';
+            }
+
+            try {
+                const url = `${CLOUD_WEBHOOK_URL}?action=admin_overview&adminPin=${encodeURIComponent(pin)}`;
+                const res = await fetch(url);
+                const rawText = await res.text();
+                let data = null;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (jsonErr) {
+                    // GAS đang chạy bản V3.0 cũ (trả plain text)
+                    sessionStorage.setItem('hmt_master_admin_pin', pin);
+                    document.getElementById('adminOverviewLoginCard')?.classList.add('hidden');
+                    document.getElementById('adminOverviewDashboard')?.classList.remove('hidden');
+                    document.getElementById('adminGasUpgradeAlert')?.classList.remove('hidden');
+                    document.getElementById('adminOverviewUpdatedAt').innerText = 'Đang chờ cập nhật Google Apps Script V3.5';
+                    return;
+                }
+
+                if (data && data.status === 'unauthorized') {
+                    sessionStorage.removeItem('hmt_master_admin_pin');
+                    document.getElementById('adminOverviewLoginCard')?.classList.remove('hidden');
+                    document.getElementById('adminOverviewDashboard')?.classList.add('hidden');
+                    if (errEl) {
+                        errEl.innerText = data.message || 'Mã PIN Quản trị chưa đúng!';
+                        errEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                if (data && data.status === 'ok') {
+                    sessionStorage.setItem('hmt_master_admin_pin', pin);
+                    document.getElementById('adminOverviewLoginCard')?.classList.add('hidden');
+                    document.getElementById('adminOverviewDashboard')?.classList.remove('hidden');
+                    document.getElementById('adminGasUpgradeAlert')?.classList.add('hidden');
+
+                    adminOverviewAlbums = data.albums || [];
+                    const s = data.summary || {};
+                    document.getElementById('ovKpiTotal').innerText = s.totalAlbums || adminOverviewAlbums.length;
+                    document.getElementById('ovKpiSubmitted').innerText = s.submitted || 0;
+                    document.getElementById('ovKpiDrafting').innerText = s.drafting || 0;
+                    document.getElementById('ovKpiVisits').innerText = s.totalVisits || 0;
+                    document.getElementById('adminOverviewUpdatedAt').innerText = `Cập nhật lúc ${data.serverTime || new Date().toLocaleString('vi-VN')} • ${adminOverviewAlbums.length} tiệc cưới`;
+
+                    renderAdminOverviewCards();
+                    showToast('✅ Đã đồng bộ dữ liệu tổng quan toàn bộ tiệc cưới!');
+                }
+            } catch (err) {
+                if (errEl) {
+                    errEl.innerText = 'Không thể kết nối máy chủ Cloud. Vui lòng thử lại!';
+                    errEl.classList.remove('hidden');
+                }
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-shield-halved"></i><span>Mở Bảng Điều Khiển Quản Trị</span>';
+                }
+            }
+        }
+
+        function setAdminOverviewFilter(f) {
+            adminOverviewFilter = f;
+            const ids = { all: 'ovFilterAll', submitted: 'ovFilterSubmitted', drafting: 'ovFilterDrafting', pending: 'ovFilterPending' };
+            Object.keys(ids).forEach(k => {
+                const el = document.getElementById(ids[k]);
+                if (!el) return;
+                el.className = (k === f)
+                    ? 'px-3 py-2 rounded-xl bg-slate-900 text-white shadow'
+                    : 'px-3 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200';
+            });
+            renderAdminOverviewCards();
+        }
+
+        function renderAdminOverviewCards() {
+            const grid = document.getElementById('adminOverviewGrid');
+            if (!grid) return;
+            const q = (document.getElementById('adminOverviewSearch')?.value || '').trim().toLowerCase();
+
+            const list = adminOverviewAlbums.filter(a => {
+                if (adminOverviewFilter === 'submitted' && a.progressStatus !== 'submitted') return false;
+                if (adminOverviewFilter === 'drafting' && a.progressStatus !== 'drafting') return false;
+                if (adminOverviewFilter === 'pending' && (a.progressStatus === 'submitted' || a.progressStatus === 'drafting')) return false;
+                if (q) {
+                    const hay = `${a.title} ${a.clientName} ${a.albumId}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (!list.length) {
+                grid.innerHTML = '<div class="col-span-full py-12 text-center text-slate-400 text-sm font-semibold bg-white rounded-3xl border border-slate-200">Không có album tiệc cưới nào khớp bộ lọc.</div>';
+                return;
+            }
+
+            const base = window.location.origin + window.location.pathname;
+            grid.innerHTML = list.map(a => {
+                let badgeHtml = '<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-600">⏳ Chưa mở</span>';
+                if (a.progressStatus === 'submitted') {
+                    badgeHtml = `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">✅ Đã chốt ${a.submittedCount}/${a.maxPhotos}</span>`;
+                } else if (a.progressStatus === 'drafting') {
+                    badgeHtml = `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">☁️ Đang chọn nháp (${a.draftCount})</span>`;
+                } else if (a.progressStatus === 'viewed') {
+                    badgeHtml = '<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-100 text-sky-800">👁️ Đã xem, chưa chọn</span>';
+                }
+
+                const albumUrl = `${base}?album=${encodeURIComponent(a.albumId)}&autoadmin=1`;
+                return `
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
+                    <div class="p-4 space-y-3">
+                        <div class="flex items-start gap-3">
+                            <img src="${escapeHtml(a.coverPhotoUrl || 'favicon.png')}" alt="" class="w-16 h-20 rounded-2xl object-cover bg-slate-100 flex-shrink-0 border border-slate-200">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                    ${badgeHtml}
+                                    ${a.isClosed ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">🔒 Đã khóa</span>' : ''}
+                                </div>
+                                <h3 class="font-extrabold text-slate-900 text-sm leading-snug line-clamp-2">${escapeHtml(a.title)}</h3>
+                                <div class="text-xs text-slate-500 mt-0.5 truncate">💑 ${escapeHtml(a.clientName)} • <span class="font-mono text-[10px]">${escapeHtml(a.albumId)}</span></div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 text-[11px] bg-slate-50 rounded-2xl p-2.5 border border-slate-100">
+                            <div><span class="text-slate-400">Tổng ảnh:</span> <b class="text-slate-800">${a.totalPhotos} ảnh</b></div>
+                            <div><span class="text-slate-400">Ghi chú:</span> <b class="text-amber-700">💬 ${a.submittedComments || 0} ảnh</b></div>
+                            <div><span class="text-slate-400">Lượt xem:</span> <b class="text-sky-700">👑 ${a.vipVisits || 0} | 👥 ${a.guestVisits || 0}</b></div>
+                            <div><span class="text-slate-400">PIN:</span> <b class="font-mono text-slate-800">${escapeHtml(a.bridePin)}${a.guestPin ? '/' + escapeHtml(a.guestPin) : ''}</b></div>
+                        </div>
+
+                        <div class="text-[11px] text-slate-500 space-y-0.5">
+                            ${a.submittedTime ? `<div>🎉 Chốt lúc: <b class="text-emerald-700">${escapeHtml(a.submittedTime)}</b>${a.rescuedFrom ? ` <span class="text-amber-600">(Khôi phục)</span>` : ''}</div>` : ''}
+                            ${(!a.submittedTime && a.draftTime) ? `<div>☁️ Lưu nháp lúc: <b class="text-amber-700">${escapeHtml(a.draftTime)}</b></div>` : ''}
+                            ${a.lastVipVisitTime ? `<div>👁️ Dâu Rể mở gần nhất: <b>${escapeHtml(a.lastVipVisitTime)}</b> (${escapeHtml(a.lastVipDevice || 'Web')})</div>` : ''}
+                            ${a.latestMessage ? `<div class="text-sky-700 font-semibold truncate">📩 ${escapeHtml(a.latestMessage)}</div>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs font-bold">
+                        <a href="${albumUrl}" class="flex-1 text-center py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 transition-all">
+                            <i class="fa-solid fa-eye mr-1"></i>Xem Ảnh &amp; Bình Luận
+                        </a>
+                        <button onclick="copyOverviewZaloMsg('${escapeHtml(a.albumId)}')" class="py-2 px-3 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800" title="Copy tin nhắn Zalo">
+                            <i class="fa-solid fa-copy"></i>
+                        </button>
+                        <button onclick="adminQuickToggleOverviewLock('${escapeHtml(a.albumId)}', ${!a.isClosed})" class="py-2 px-3 rounded-xl ${a.isClosed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}" title="${a.isClosed ? 'Mở lại Album' : 'Khóa Album'}">
+                            <i class="fa-solid ${a.isClosed ? 'fa-lock-open' : 'fa-lock'}"></i>
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        async function copyOverviewZaloMsg(aid) {
+            const a = adminOverviewAlbums.find(x => x.albumId === aid);
+            if (!a) return;
+            const msg = buildZaloInviteMessage(a.albumId, a.title, a.clientName, a.bridePin, a.guestPin, a.maxPhotos);
+            try {
+                await navigator.clipboard.writeText(msg);
+                showToast(`📋 Đã copy tin nhắn Zalo cho "${a.title}"!`);
+            } catch (e) {
+                prompt('Copy tin nhắn Zalo:', msg);
+            }
+        }
+
+        async function adminQuickToggleOverviewLock(aid, nextClosed) {
+            const pin = sessionStorage.getItem('hmt_master_admin_pin') || '';
+            if (!pin) return;
+            try {
+                const res = await fetch(CLOUD_WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'admin_quick_toggle',
+                        adminPin: pin,
+                        albumId: aid,
+                        isClosed: nextClosed
+                    })
+                });
+                const data = await res.json();
+                if (data && data.status === 'ok') {
+                    const target = adminOverviewAlbums.find(x => x.albumId === aid);
+                    if (target) target.isClosed = nextClosed;
+                    renderAdminOverviewCards();
+                    showToast(nextClosed ? '🔒 Đã khóa bảo mật Album!' : '🔓 Đã mở lại Album!');
+                }
+            } catch (e) {
+                showToast('⚠️ Lỗi kết nối khi cập nhật trạng thái.');
+            }
+        }
+
+        function openChangeAdminPinModal() {
+            document.getElementById('newMasterAdminPinInput').value = '';
+            document.getElementById('changeAdminPinModal')?.classList.remove('hidden');
+        }
+        function closeChangeAdminPinModal() {
+            document.getElementById('changeAdminPinModal')?.classList.add('hidden');
+        }
+        async function submitNewMasterAdminPin() {
+            const newPin = document.getElementById('newMasterAdminPinInput')?.value.trim();
+            const curPin = sessionStorage.getItem('hmt_master_admin_pin') || '';
+            if (!newPin || newPin.length < 4) {
+                showToast('⚠️ Mã PIN mới phải có ít nhất 4 ký tự!');
+                return;
+            }
+            const btn = document.getElementById('btnSaveNewAdminPin');
+            if (btn) { btn.disabled = true; btn.innerText = 'Đang lưu...'; }
+            try {
+                const res = await fetch(CLOUD_WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'set_admin_pin',
+                        currentAdminPin: curPin,
+                        newPin: newPin
+                    })
+                });
+                const data = await res.json();
+                if (data && data.status === 'ok') {
+                    sessionStorage.setItem('hmt_master_admin_pin', newPin);
+                    closeChangeAdminPinModal();
+                    showToast('🔑 Đã đổi Mã PIN Quản Trị Web thành công!');
+                } else {
+                    showToast('⚠️ ' + ((data && data.message) || 'Không thể đổi PIN'));
+                }
+            } catch (e) {
+                showToast('⚠️ Lỗi kết nối khi đổi PIN Quản Trị.');
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = 'Lưu Mã PIN Mới'; }
+            }
+        }
+
+        function logoutWebAdmin() {
+            sessionStorage.removeItem('hmt_master_admin_pin');
+            document.getElementById('adminOverviewDashboard')?.classList.add('hidden');
+            document.getElementById('adminOverviewLoginCard')?.classList.remove('hidden');
+            document.getElementById('adminMasterPinInput').value = '';
+            showToast('👋 Đã đăng xuất khỏi Web Admin.');
+        }
+
+        // ===== BỘ NẠP ĐA ALBUM BẢO MẬT V3.5 =====
         async function initAlbum() {
             checkZaloWebView();
             const urlParams = new URLSearchParams(window.location.search);
+            const isAdminParam = urlParams.get('admin') === '1' || urlParams.get('admin') === 'true';
             const albumParam = urlParams.get('album') || urlParams.get('id');
+
+            if (isAdminParam && !albumParam) {
+                enterWebAdminOverviewMode();
+                return;
+            }
 
             if (albumParam) {
                 albumConfig.id = albumParam;
