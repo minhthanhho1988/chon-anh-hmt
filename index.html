@@ -416,7 +416,9 @@
 
             <div class="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
                 <span><i class="fa-solid fa-lock mr-1 text-emerald-500"></i>Bảo mật 2 lớp HMT Studio</span>
-                <span><i class="fa-solid fa-images mr-1 text-sky-500"></i>Ultra HD 1:1</span>
+                <button type="button" onclick="openAdminAuthModal()" class="font-bold text-slate-500 hover:text-amber-600 flex items-center gap-1 transition-colors">
+                    <i class="fa-solid fa-crown text-amber-500"></i><span>Quản lý Studio</span>
+                </button>
             </div>
         </div>
     </div>
@@ -526,6 +528,14 @@
                         <span id="headerUnsentDot" class="hidden unsent-dot absolute -top-1 -right-1" title="Có thay đổi chưa gửi Studio"></span>
                     </button>
 
+                    <!-- Nút mở Quản lý Studio ngay trên Header (2 trong 1) -->
+                    <button id="headerAdminBtn" onclick="onAdminTabClicked()"
+                            class="px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-amber-300 hover:bg-slate-800 border border-amber-400/40 flex items-center gap-1.5 transition-all"
+                            title="Mở chế độ Quản lý Studio ngay trên trang này">
+                        <i class="fa-solid fa-crown text-amber-400 text-xs"></i>
+                        <span id="headerAdminBtnText" class="hidden md:inline">Quản lý</span>
+                    </button>
+
                     <button onclick="lockAlbumManually()" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl" title="Khóa / Đổi mã PIN">
                         <i class="fa-solid fa-lock text-sm"></i>
                     </button>
@@ -547,6 +557,47 @@
             </div>
         </div>
     </header>
+
+    <!-- ============================================================ -->
+    <!-- 👑 2A. THANH ĐIỀU PHỐI ADMIN GỘP 1 WEB (KHÔNG CHUYỂN TRANG)   -->
+    <!-- ============================================================ -->
+    <div id="unifiedAdminBar" class="hidden sticky top-[62px] z-30 bg-slate-950/95 backdrop-blur-md text-white border-b border-amber-400/40 shadow-lg">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-black flex-shrink-0">
+                    <i class="fa-solid fa-crown"></i><span>QUẢN LÝ</span>
+                </span>
+                <select id="adminQuickAlbumSelect" onchange="if(this.value) switchAlbumInPlace(this.value)"
+                        class="bg-slate-900 border border-amber-400/40 text-amber-100 text-xs font-bold rounded-xl px-2.5 py-1.5 max-w-[230px] sm:max-w-xs truncate focus:outline-none focus:ring-2 focus:ring-amber-400"
+                        title="Nhảy nhanh sang Album khác không cần tải lại trang">
+                    <option value="">📂 Đổi nhanh Album...</option>
+                </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+                <button id="btnToggleOverviewDrawer" onclick="toggleUnifiedOverviewDrawer()"
+                        class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 border border-amber-400/40 flex items-center gap-1 transition-all">
+                    <i class="fa-solid fa-table-columns"></i>
+                    <span id="btnToggleOverviewText">Tất Cả Album</span>
+                </button>
+                <button id="btnToggleCustomerPreview" onclick="toggleCustomerPreviewMode()"
+                        class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-100 border border-white/15 flex items-center gap-1 transition-all"
+                        title="Ẩn tạm khung thống kê để xem giao diện đúng như mắt khách nhìn (không mất quyền Admin)">
+                    <i class="fa-regular fa-eye"></i>
+                    <span id="btnCustomerPreviewText">Xem như Khách</span>
+                </button>
+                <button onclick="openChangeAdminPinModal()"
+                        class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-200 flex items-center gap-1 transition-all"
+                        title="Đổi mật khẩu Quản trị">
+                    <i class="fa-solid fa-key"></i><span class="hidden sm:inline">Đổi PIN</span>
+                </button>
+                <button onclick="logoutWebAdmin()"
+                        class="px-2.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/30 flex items-center gap-1 transition-all"
+                        title="Đăng xuất khỏi quyền Quản trị trên thiết bị này">
+                    <i class="fa-solid fa-right-from-bracket"></i><span class="hidden sm:inline">Thoát</span>
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- ============================================================ -->
     <!-- 👑 2B. FULL-BLEED HERO COVER BANNER (WEDDING EDITORIAL 2026)  -->
@@ -648,8 +699,8 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
-                    <button onclick="openAdminOverviewFromAlbum()" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center gap-1.5 transition-all">
-                        <i class="fa-solid fa-table-columns"></i><span>Tổng Quan Album</span>
+                    <button onclick="toggleUnifiedOverviewDrawer()" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center gap-1.5 transition-all">
+                        <i class="fa-solid fa-table-columns"></i><span>Danh Sách Tất Cả Album</span>
                     </button>
                     <button onclick="copyAdminZaloMessage(this)" class="px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/30 flex items-center gap-1.5 transition-all">
                         <i class="fa-solid fa-copy"></i><span>Copy Tin Zalo</span>
@@ -738,6 +789,10 @@
                             class="px-4 py-2.5 rounded-xl bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 whitespace-nowrap flex items-center gap-1.5 transition-all">
                         <i class="fa-solid fa-comment-dots text-amber-500 text-xs"></i><span>Lời dặn</span> (<span id="countCommented">0</span>)
                     </button>
+                    <button id="tabAdminManage" onclick="onAdminTabClicked()"
+                            class="px-4 py-2.5 rounded-xl bg-slate-900 text-amber-300 hover:bg-slate-800 border border-amber-400/40 whitespace-nowrap flex items-center gap-1.5 transition-all shadow-sm">
+                        <i class="fa-solid fa-crown text-amber-400 text-xs"></i><span id="tabAdminManageText">Quản lý</span>
+                    </button>
                 </div>
 
                 <!-- Chế độ khung đứng / xem trọn vẹn -->
@@ -804,10 +859,10 @@
                 Để bảo mật thông tin khách hàng, mỗi cặp đôi có một đường link Album và Mã PIN riêng. Vui lòng mở đúng đường link do <b>HMT Studio</b> gửi qua Zalo nhé!
             </p>
             <div class="mt-6">
-                <button onclick="enterWebAdminOverviewMode()"
+                <button onclick="onAdminTabClicked()"
                         class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-extrabold text-xs sm:text-sm shadow-lg transition-all">
                     <i class="fa-solid fa-crown"></i>
-                    <span>👑 Quản Trị Studio (Dành cho Photographer)</span>
+                    <span>👑 Mở Quản Lý Studio (Dành cho Photographer)</span>
                 </button>
             </div>
         </div>
@@ -854,11 +909,14 @@
                             <i class="fa-solid fa-crown"></i>
                         </div>
                         <div>
-                            <h2 class="text-base sm:text-xl font-extrabold text-white">Tổng Quan Quản Trị — HMT Studio Pro V3.6</h2>
-                            <p id="adminOverviewUpdatedAt" class="text-xs text-slate-300">Đang đồng bộ dữ liệu Cloud 24/7...</p>
+                            <h2 class="text-base sm:text-xl font-extrabold text-white">Danh Sách Tất Cả Album — HMT Studio Pro V3.7</h2>
+                            <p id="adminOverviewUpdatedAt" class="text-xs text-slate-300">Bấm "Xem Ảnh &amp; Bình Luận" ở bất kỳ Album nào để mở ngay bên dưới (không mất quyền Quản lý)</p>
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                        <button id="btnCloseOverviewToAlbum" onclick="toggleUnifiedOverviewDrawer(false)" class="hidden px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center gap-1.5">
+                            <i class="fa-solid fa-images"></i><span>Quay lại Album đang xem</span>
+                        </button>
                         <button onclick="loadAdminOverviewData('', this)" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center gap-1.5">
                             <i class="fa-solid fa-rotate"></i><span>Làm mới</span>
                         </button>
@@ -874,7 +932,7 @@
                 <!-- Summary KPIs -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-                        <div class="text-xs font-bold text-slate-500">Tổng số tiệc cưới</div>
+                        <div class="text-xs font-bold text-slate-500">Tổng số Album</div>
                         <div id="ovKpiTotal" class="text-2xl font-black text-slate-900 mt-1">0</div>
                     </div>
                     <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-200 shadow-sm">
@@ -1207,6 +1265,66 @@
     </div>
 
     <!-- ============================================================ -->
+    <!-- 👑 MODAL ĐĂNG NHẬP QUẢN LÝ NGAY TRÊN WEB KHÁCH (V3.7 2-IN-1)  -->
+    <!-- ============================================================ -->
+    <div id="adminAuthModal" class="hidden fixed inset-0 z-[2700] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target.id==='adminAuthModal') closeAdminAuthModal()">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 text-slate-800 space-y-4">
+            <div class="flex items-start justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center text-xl shadow">
+                        <i class="fa-solid fa-crown"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">Chế Độ Quản Lý Studio</h3>
+                        <p class="text-xs text-slate-500">Dành riêng cho Photographer HMT Studio</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAdminAuthModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleAdminModalSubmit(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Mật khẩu Quản trị Studio (Master PIN):</label>
+                    <div class="relative">
+                        <input type="password" id="modalAdminPinInput" maxlength="30" placeholder="Nhập mật khẩu quản trị..."
+                               class="lock-input" autocomplete="off">
+                        <button type="button" onclick="toggleAdminModalPinVisibility()"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-base p-1.5"
+                                title="Hiện / ẩn mật khẩu">
+                            <i id="modalAdminEyeIcon" class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer select-none">
+                    <input type="checkbox" id="chkRememberAdminDevice" checked class="w-4 h-4 accent-slate-900 rounded">
+                    <span class="text-xs font-semibold text-slate-700">Ghi nhớ quyền Quản trị trên thiết bị này (30 ngày — chuyển Album không cần nhập lại)</span>
+                </label>
+
+                <div id="modalAdminGasV30Notice" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs space-y-1">
+                    <div class="font-extrabold"><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i>Máy chủ Google Sheet đang chạy bản V3.0 cũ!</div>
+                    <p>Hãy mở <b>App Desktop → Tab Cài Đặt → bấm Copy Code Apps Script V3.7</b> → dán vào Google Apps Script và chọn <b>Triển khai phiên bản mới</b> (20 giây) để mở khóa Quản lý gộp 1 Web.</p>
+                </div>
+
+                <p id="modalAdminError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+                <div class="space-y-2 pt-1">
+                    <button id="btnModalAdminSubmit" type="submit" class="lock-btn">
+                        <i class="fa-solid fa-crown text-amber-300"></i>
+                        <span>Mở Quản Lý Ngay Trên Trang Này</span>
+                    </button>
+                    <button type="button" onclick="closeAdminAuthModal()"
+                            class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all">
+                        Đóng lại (Tiếp tục xem như Khách)
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
     <!-- 🔑 MODAL ĐỔI MÃ MASTER WEB ADMIN PIN                         -->
     <!-- ============================================================ -->
     <div id="changeAdminPinModal" class="hidden fixed inset-0 z-[2600] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target.id==='changeAdminPinModal') closeChangeAdminPinModal()">
@@ -1292,9 +1410,150 @@
         let adminOverviewAlbums = [];
         let adminOverviewFilter = 'all';
         let isAdminOverviewMode = false;
+        let isAdminAuthenticated = false;
+        let isCustomerPreviewMode = false;
         let netPending = 0;
         let hasUnsentChanges = false;
         let isSubmitting = false;
+
+        const ADMIN_DEVICE_STORAGE_KEY = 'hmt_admin_device_v37';
+
+        function getSavedAdminPin() {
+            const sess = sessionStorage.getItem('hmt_master_admin_pin');
+            if (sess && sess.trim()) return sess.trim();
+            try {
+                const raw = localStorage.getItem(ADMIN_DEVICE_STORAGE_KEY);
+                if (!raw) return '';
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.pin && parsed.exp && Number(parsed.exp) > Date.now()) {
+                    const clean = String(parsed.pin).trim();
+                    sessionStorage.setItem('hmt_master_admin_pin', clean);
+                    return clean;
+                }
+                localStorage.removeItem(ADMIN_DEVICE_STORAGE_KEY);
+            } catch (e) {}
+            return '';
+        }
+
+        function hasPersistentAdminDevice() {
+            try {
+                const raw = localStorage.getItem(ADMIN_DEVICE_STORAGE_KEY);
+                if (!raw) return false;
+                const parsed = JSON.parse(raw);
+                return Boolean(parsed && parsed.pin && parsed.exp && Number(parsed.exp) > Date.now());
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function saveAdminPinSession(pin, rememberDevice = true) {
+            const clean = String(pin || '').trim();
+            if (!clean) return;
+            sessionStorage.setItem('hmt_master_admin_pin', clean);
+            try {
+                if (rememberDevice) {
+                    localStorage.setItem(ADMIN_DEVICE_STORAGE_KEY, JSON.stringify({
+                        pin: clean,
+                        exp: Date.now() + 30 * 86400 * 1000
+                    }));
+                } else {
+                    localStorage.removeItem(ADMIN_DEVICE_STORAGE_KEY);
+                }
+            } catch (e) {}
+        }
+
+        function clearAdminPinSession() {
+            sessionStorage.removeItem('hmt_master_admin_pin');
+            try { localStorage.removeItem(ADMIN_DEVICE_STORAGE_KEY); } catch (e) {}
+        }
+
+        function updateUnifiedAdminUI() {
+            const bar = document.getElementById('unifiedAdminBar');
+            if (bar) bar.classList.toggle('hidden', !isAdminAuthenticated);
+
+            const hasActiveAlbum = Boolean(albumConfig.id || albumConfig.albumId);
+            const adminPanel = document.getElementById('webAdminAlbumPanel');
+            if (adminPanel) {
+                const showPanel = (isAdminAuthenticated && !isCustomerPreviewMode && activeAdminReport && hasActiveAlbum && !isAdminOverviewMode);
+                adminPanel.classList.toggle('hidden', !showPanel);
+            }
+
+            // Tab Quản lý trên Toolbar & Header
+            const tabBtn = document.getElementById('tabAdminManage');
+            const tabTxt = document.getElementById('tabAdminManageText');
+            const hdrBtn = document.getElementById('headerAdminBtn');
+            const hdrTxt = document.getElementById('headerAdminBtnText');
+
+            if (isAdminAuthenticated) {
+                if (tabTxt) tabTxt.innerText = isCustomerPreviewMode ? 'Hiện Quản Lý' : 'Đang Quản Lý';
+                if (tabBtn) {
+                    tabBtn.className = 'px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 hover:bg-amber-300 border border-amber-500 font-black whitespace-nowrap flex items-center gap-1.5 transition-all shadow-sm';
+                    const ic = tabBtn.querySelector('i');
+                    if (ic) ic.className = 'fa-solid fa-crown text-slate-950 text-xs';
+                }
+                if (hdrTxt) hdrTxt.innerText = 'Đang Quản Lý';
+                if (hdrBtn) {
+                    hdrBtn.className = 'px-2.5 py-2 rounded-xl text-xs font-black bg-amber-400 text-slate-950 hover:bg-amber-300 border border-amber-500 flex items-center gap-1.5 transition-all';
+                    const hic = hdrBtn.querySelector('i');
+                    if (hic) hic.className = 'fa-solid fa-crown text-slate-950 text-xs';
+                }
+            } else {
+                if (tabTxt) tabTxt.innerText = 'Quản lý';
+                if (tabBtn) {
+                    tabBtn.className = 'px-4 py-2.5 rounded-xl bg-slate-900 text-amber-300 hover:bg-slate-800 border border-amber-400/40 whitespace-nowrap flex items-center gap-1.5 transition-all shadow-sm';
+                    const ic = tabBtn.querySelector('i');
+                    if (ic) ic.className = 'fa-solid fa-crown text-amber-400 text-xs';
+                }
+                if (hdrTxt) hdrTxt.innerText = 'Quản lý';
+                if (hdrBtn) {
+                    hdrBtn.className = 'px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-amber-300 hover:bg-slate-800 border border-amber-400/40 flex items-center gap-1.5 transition-all';
+                    const hic = hdrBtn.querySelector('i');
+                    if (hic) hic.className = 'fa-solid fa-crown text-amber-400 text-xs';
+                }
+            }
+
+            // Nút Xem như Khách <-> Hiện Lại Khung Quản Lý
+            const prevBtn = document.getElementById('btnToggleCustomerPreview');
+            const prevTxt = document.getElementById('btnCustomerPreviewText');
+            if (prevBtn) {
+                prevBtn.classList.toggle('hidden', !hasActiveAlbum);
+                if (isCustomerPreviewMode) {
+                    prevBtn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black flex items-center gap-1 transition-all';
+                    if (prevTxt) prevTxt.innerText = 'Hiện Quản Lý';
+                } else {
+                    prevBtn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-100 border border-white/15 flex items-center gap-1 transition-all';
+                    if (prevTxt) prevTxt.innerText = 'Xem như Khách';
+                }
+            }
+
+            // Nút đóng ngăn Tổng Quan quay lại Album
+            const closeOvBtn = document.getElementById('btnCloseOverviewToAlbum');
+            if (closeOvBtn) closeOvBtn.classList.toggle('hidden', !hasActiveAlbum);
+
+            // Nút Tất Cả Album
+            const ovTxt = document.getElementById('btnToggleOverviewText');
+            if (ovTxt) {
+                ovTxt.innerText = adminOverviewAlbums.length > 0
+                    ? `Tất Cả Album (${adminOverviewAlbums.length})`
+                    : 'Tất Cả Album';
+            }
+
+            // Dropdown nhảy nhanh giữa các Album
+            const quickSel = document.getElementById('adminQuickAlbumSelect');
+            if (quickSel) {
+                const curAid = albumConfig.id || albumConfig.albumId || '';
+                let opts = '<option value="">📂 Đổi nhanh sang Album khác...</option>';
+                adminOverviewAlbums.forEach(a => {
+                    let stIcon = '⏳';
+                    if (a.progressStatus === 'submitted') stIcon = `✅ ${a.submittedCount}/${a.maxPhotos}`;
+                    else if (a.progressStatus === 'drafting') stIcon = `☁️ Nháp ${a.draftCount}`;
+                    else if (a.progressStatus === 'viewed') stIcon = '👁️ Đã xem';
+                    const selAttr = (a.albumId === curAid) ? ' selected' : '';
+                    opts += `<option value="${escapeHtml(a.albumId)}"${selAttr}>[${stIcon}] ${escapeHtml(a.title)}</option>`;
+                });
+                quickSel.innerHTML = opts;
+            }
+        }
 
         function netStart() {
             netPending++;
@@ -1495,12 +1754,8 @@
                 }
             }
 
-            // Hiện hoặc ẩn bảng Web Admin trên Album
-            const adminPanel = document.getElementById('webAdminAlbumPanel');
-            if (adminPanel) {
-                if (isAdmin && activeAdminReport) adminPanel.classList.remove('hidden');
-                else adminPanel.classList.add('hidden');
-            }
+            // Hiện hoặc ẩn bảng Web Admin trên Album & Thanh Admin gộp 1 Web
+            updateUnifiedAdminUI();
         }
 
         // ===== HERO COVER BANNER =====
@@ -1618,11 +1873,10 @@
                 metaEl.classList.remove('hidden');
             }
 
-            // Tự động mở bằng Master Admin PIN nếu đi từ trang Tổng Quan (?autoadmin=1)
-            const urlParams = new URLSearchParams(window.location.search);
-            const autoAdminPin = sessionStorage.getItem('hmt_master_admin_pin');
-            if (urlParams.get('autoadmin') === '1' && autoAdminPin && photos.length === 0) {
-                authenticateWithCloud(activeId, autoAdminPin, 'Quản trị Studio (Admin)', true);
+            // ƯU TIÊN SỐ 1 (V3.7 GỘP 1 WEB): Nếu thiết bị này đang giữ phiên Quản trị Studio -> tự mở thẳng bằng quyền Admin (kể cả album đã khóa!)
+            const savedAdminPin = getSavedAdminPin();
+            if (savedAdminPin && photos.length === 0) {
+                authenticateWithCloud(activeId, savedAdminPin, 'Quản trị Studio (Admin)', true, { autoSavedAdmin: true });
                 return;
             }
 
@@ -1665,13 +1919,22 @@
             }
         }
 
-        async function authenticateWithCloud(activeId, pin, userName, silentMode = false) {
-            const btn = document.getElementById('lockSubmitBtn');
+        async function authenticateWithCloud(activeId, pin, userName, silentMode = false, opts = {}) {
+            const fromAdminModal = Boolean(opts.fromAdminModal);
+            const rememberDevice = (typeof opts.rememberDevice === 'boolean') ? opts.rememberDevice : true;
+            const autoSavedAdmin = Boolean(opts.autoSavedAdmin);
+
+            const btn = fromAdminModal ? document.getElementById('btnModalAdminSubmit') : document.getElementById('lockSubmitBtn');
             if (btn && !silentMode) {
                 btn.disabled = true;
-                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang xác thực mã PIN...</span>';
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang xác thực...</span>';
             }
-            setLockError('');
+            if (fromAdminModal) {
+                document.getElementById('modalAdminError')?.classList.add('hidden');
+                document.getElementById('modalAdminGasV30Notice')?.classList.add('hidden');
+            } else {
+                setLockError('');
+            }
             netStart();
 
             try {
@@ -1681,12 +1944,26 @@
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
 
+                // Nếu mở từ hộp thoại Quản lý nhưng người dùng lại gõ nhầm PIN của Khách -> từ chối, không ghi đè phiên hiện tại!
+                if (fromAdminModal && data && data.status === 'ok' && data.role !== 'admin') {
+                    const mErr = document.getElementById('modalAdminError');
+                    if (mErr) {
+                        mErr.innerText = 'Đây là mã PIN dành cho Khách xem ảnh, không phải mật khẩu Quản trị Studio!';
+                        mErr.classList.remove('hidden');
+                    }
+                    return false;
+                }
+
                 if (data && data.status === 'ok' && data.album) {
                     isServerLockedMode = false;
                     if (data.role === 'admin') {
                         currentUserRole = 'admin';
+                        isAdminAuthenticated = true;
+                        isCustomerPreviewMode = false;
                         activeAdminReport = data.adminReport || null;
-                        sessionStorage.setItem('hmt_master_admin_pin', pin);
+                        saveAdminPinSession(pin, rememberDevice);
+                        closeAdminAuthModal();
+                        fetchAdminOverviewSilent(pin);
                     } else {
                         currentUserRole = (data.role === 'guest') ? 'guest' : 'official';
                         activeAdminReport = null;
@@ -1727,17 +2004,43 @@
                         }
                     }
 
+                    updateUnifiedAdminUI();
                     unlockScreenVisual(currentUserRole === 'admin' ? 'Quản trị Studio (Admin)' : (userName || data.album.clientName || 'Bạn'));
-                    return;
+                    return true;
+                }
+
+                // Xử lý khi mở từ Modal Quản lý mà báo sai PIN hoặc album khóa (kiểm tra xem có phải do GAS vẫn ở V3.0 không)
+                if (fromAdminModal) {
+                    const isGasOld = await detectIfCloudGasIsV30(pin);
+                    if (isGasOld) {
+                        document.getElementById('modalAdminGasV30Notice')?.classList.remove('hidden');
+                    } else {
+                        const mErr = document.getElementById('modalAdminError');
+                        if (mErr) {
+                            mErr.innerText = 'Mật khẩu Quản trị chưa chính xác! Vui lòng kiểm tra lại.';
+                            mErr.classList.remove('hidden');
+                        }
+                        document.getElementById('modalAdminPinInput')?.select();
+                    }
+                    return false;
+                }
+
+                // Nếu phiên Admin tự động hết hạn / đã đổi PIN trên Cloud -> xóa phiên cũ và hiện màn hình khóa khách bình thường
+                if (autoSavedAdmin) {
+                    clearAdminPinSession();
+                    isAdminAuthenticated = false;
+                    updateUnifiedAdminUI();
+                    initPasswordProtection();
+                    return false;
                 }
 
                 if (data && data.status === 'closed') {
                     albumConfig.isClosed = true;
                     initPasswordProtection();
-                    return;
+                    return false;
                 }
 
-                // Sai PIN
+                // Sai PIN ở màn hình khóa khách
                 sessionStorage.removeItem(`hmt_auth_pin_${activeId}`);
                 sessionStorage.removeItem(`hmt_unlocked_${activeId}`);
                 if (!silentMode) {
@@ -1746,17 +2049,27 @@
                 } else {
                     document.getElementById('lockScreen').classList.remove('hidden');
                 }
+                return false;
             } catch (err) {
-                if (!silentMode) {
+                if (fromAdminModal) {
+                    const mErr = document.getElementById('modalAdminError');
+                    if (mErr) {
+                        mErr.innerText = 'Không thể kết nối máy chủ xác thực. Vui lòng kiểm tra mạng và thử lại.';
+                        mErr.classList.remove('hidden');
+                    }
+                } else if (!silentMode) {
                     setLockError('Không thể kết nối máy chủ xác thực. Vui lòng kiểm tra mạng và thử lại.');
                 } else {
                     document.getElementById('lockScreen').classList.remove('hidden');
                 }
+                return false;
             } finally {
                 netDone();
                 if (btn && !silentMode) {
                     btn.disabled = false;
-                    btn.innerHTML = '<i class="fa-solid fa-unlock-keyhole"></i><span>Mở xem & chọn ảnh</span>';
+                    btn.innerHTML = fromAdminModal
+                        ? '<i class="fa-solid fa-crown text-amber-300"></i><span>Mở Quản Lý Ngay Trên Trang Này</span>'
+                        : '<i class="fa-solid fa-unlock-keyhole"></i><span>Mở xem & chọn ảnh</span>';
                 }
             }
         }
@@ -2033,7 +2346,7 @@
                         <div class="min-w-0 flex-1 cursor-pointer" onclick="openLightbox(${p.id})">
                             <span class="text-xs font-bold ${fileCls} truncate block">${safeFn}</span>
                             ${safeCmt
-                                ? (currentUserRole === 'admin'
+                                ? ((currentUserRole === 'admin' && !isCustomerPreviewMode)
                                     ? `<div class="mt-1 p-1.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-semibold leading-snug break-words"><i class="fa-solid fa-comment-dots text-amber-500 mr-1"></i>${safeCmt}</div>`
                                     : `<p class="text-[10px] text-amber-500 truncate font-semibold">${safeCmt}</p>`)
                                 : `<span class="text-[10px] text-slate-400">Chưa ghi chú</span>`}
@@ -2590,6 +2903,7 @@
                 closeMessageModal();
                 closeIosSaveModal();
                 closeChangeAdminPinModal();
+                closeAdminAuthModal();
             }
             if (isLbOpen) {
                 if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
@@ -3307,12 +3621,241 @@
             }
         }
 
-        function openAdminOverviewFromAlbum() {
-            const base = window.location.origin + window.location.pathname;
-            window.location.href = `${base}?admin=1`;
+        // ===== HỆ THỐNG GỘP 1 WEB (KHÁCH + QUẢN LÝ CHUNG 1 TRANG — V3.7) =====
+        function onAdminTabClicked() {
+            if (!isAdminAuthenticated) {
+                openAdminAuthModal();
+                return;
+            }
+            if (isCustomerPreviewMode) {
+                isCustomerPreviewMode = false;
+                updateUnifiedAdminUI();
+                renderGrid();
+                document.getElementById('webAdminAlbumPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                showToast('👑 Đã hiện lại Khung Thống Kê Quản Lý!', 'info');
+                return;
+            }
+            const hasActiveAlbum = Boolean(albumConfig.id || albumConfig.albumId);
+            if (hasActiveAlbum) {
+                // Nếu ngăn Danh sách tất cả Album đang mở che phía trên -> đóng ngăn để xem bảng thống kê Album hiện tại
+                const ovView = document.getElementById('webAdminOverviewView');
+                if (ovView && !ovView.classList.contains('hidden')) {
+                    toggleUnifiedOverviewDrawer(false);
+                } else {
+                    document.getElementById('webAdminAlbumPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            } else {
+                toggleUnifiedOverviewDrawer(true);
+            }
         }
 
-        // ===== CHẾ ĐỘ WEB ADMIN TỔNG QUAN (?admin=1) =====
+        function openAdminAuthModal() {
+            const modal = document.getElementById('adminAuthModal');
+            if (!modal) return;
+            document.getElementById('modalAdminError')?.classList.add('hidden');
+            document.getElementById('modalAdminGasV30Notice')?.classList.add('hidden');
+            const inp = document.getElementById('modalAdminPinInput');
+            if (inp) inp.value = '';
+            modal.classList.remove('hidden');
+            setTimeout(() => inp?.focus(), 100);
+        }
+
+        function closeAdminAuthModal() {
+            document.getElementById('adminAuthModal')?.classList.add('hidden');
+        }
+
+        function toggleAdminModalPinVisibility() {
+            const inp = document.getElementById('modalAdminPinInput');
+            const ic = document.getElementById('modalAdminEyeIcon');
+            if (!inp || !ic) return;
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                ic.className = 'fa-regular fa-eye-slash';
+            } else {
+                inp.type = 'password';
+                ic.className = 'fa-regular fa-eye';
+            }
+        }
+
+        async function detectIfCloudGasIsV30(pin) {
+            try {
+                const res = await fetch(`${CLOUD_WEBHOOK_URL}?action=admin_overview&adminPin=${encodeURIComponent(pin)}`);
+                const txt = await res.text();
+                JSON.parse(txt);
+                return false;
+            } catch (e) {
+                return true;
+            }
+        }
+
+        async function handleAdminModalSubmit(e) {
+            if (e) e.preventDefault();
+            const pin = document.getElementById('modalAdminPinInput')?.value.trim() || '';
+            const remember = Boolean(document.getElementById('chkRememberAdminDevice')?.checked);
+            const errEl = document.getElementById('modalAdminError');
+
+            if (!pin) {
+                if (errEl) {
+                    errEl.innerText = 'Vui lòng nhập Mật khẩu Quản trị Studio!';
+                    errEl.classList.remove('hidden');
+                }
+                document.getElementById('modalAdminPinInput')?.focus();
+                return;
+            }
+
+            const activeId = albumConfig.id || albumConfig.albumId;
+            if (activeId) {
+                await authenticateWithCloud(activeId, pin, 'Quản trị Studio (Admin)', false, {
+                    fromAdminModal: true,
+                    rememberDevice: remember
+                });
+            } else {
+                const btn = document.getElementById('btnModalAdminSubmit');
+                setBtnBusy(btn, true, '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang mở Quản lý...</span>');
+                try {
+                    const ok = await loadAdminOverviewData(pin, null, remember, true);
+                    if (ok) {
+                        closeAdminAuthModal();
+                        enterWebAdminOverviewMode();
+                    }
+                } finally {
+                    setBtnBusy(btn, false);
+                }
+            }
+        }
+
+        function toggleCustomerPreviewMode() {
+            if (!isAdminAuthenticated) return;
+            isCustomerPreviewMode = !isCustomerPreviewMode;
+            if (isCustomerPreviewMode) {
+                document.getElementById('webAdminOverviewView')?.classList.add('hidden');
+                showToast('👁️ Đang xem giao diện như mắt Khách nhìn (Quyền Quản lý vẫn giữ nguyên trên thanh đen)', 'info', 3400);
+            } else {
+                showToast('👑 Đã bật lại Khung Thống Kê & Bình Luận Quản Lý!', 'success', 2200);
+            }
+            updateUnifiedAdminUI();
+            renderGrid();
+        }
+
+        async function fetchAdminOverviewSilent(pinOverride = '') {
+            const pin = pinOverride || getSavedAdminPin();
+            if (!pin) return;
+            try {
+                const res = await fetch(`${CLOUD_WEBHOOK_URL}?action=admin_overview&adminPin=${encodeURIComponent(pin)}`);
+                const txt = await res.text();
+                const data = JSON.parse(txt);
+                if (data && data.status === 'ok' && Array.isArray(data.albums)) {
+                    adminOverviewAlbums = data.albums;
+                    const s = data.summary || {};
+                    const elTot = document.getElementById('ovKpiTotal');
+                    if (elTot) elTot.innerText = s.totalAlbums || adminOverviewAlbums.length;
+                    const elSub = document.getElementById('ovKpiSubmitted');
+                    if (elSub) elSub.innerText = s.submitted || 0;
+                    const elDr = document.getElementById('ovKpiDrafting');
+                    if (elDr) elDr.innerText = s.drafting || 0;
+                    const elVis = document.getElementById('ovKpiVisits');
+                    if (elVis) elVis.innerText = s.totalVisits || 0;
+                    const elUpd = document.getElementById('adminOverviewUpdatedAt');
+                    if (elUpd) elUpd.innerText = `Cập nhật lúc ${data.serverTime || new Date().toLocaleString('vi-VN')} • ${adminOverviewAlbums.length} album`;
+                    renderAdminOverviewCards();
+                    updateUnifiedAdminUI();
+                }
+            } catch (e) {}
+        }
+
+        function restoreGalleryElementsForAlbumView() {
+            isAdminOverviewMode = false;
+            document.getElementById('heroCoverBanner')?.classList.remove('hidden');
+            document.getElementById('photoGrid')?.classList.remove('hidden');
+            document.getElementById('welcomeLandingState')?.classList.add('hidden');
+            const toolbarWrap = document.getElementById('tabAll')?.closest('.max-w-7xl');
+            if (toolbarWrap) toolbarWrap.classList.remove('hidden');
+            const quotaWrap = document.getElementById('quotaProgressBar')?.closest('.pb-2');
+            if (quotaWrap) quotaWrap.classList.remove('hidden');
+            const mobileBar = document.getElementById('mobileCountSelected')?.closest('.fixed');
+            if (mobileBar) mobileBar.classList.remove('hidden');
+            document.getElementById('headerSubmitBtn')?.classList.remove('hidden');
+        }
+
+        function toggleUnifiedOverviewDrawer(forceOpen = null) {
+            if (!isAdminAuthenticated) {
+                openAdminAuthModal();
+                return;
+            }
+            const ovSection = document.getElementById('webAdminOverviewView');
+            if (!ovSection) return;
+            const currentlyOpen = !ovSection.classList.contains('hidden');
+            const willOpen = (forceOpen !== null) ? Boolean(forceOpen) : !currentlyOpen;
+
+            if (willOpen) {
+                document.getElementById('adminOverviewLoginCard')?.classList.add('hidden');
+                document.getElementById('adminOverviewDashboard')?.classList.remove('hidden');
+                ovSection.classList.remove('hidden');
+                if (!adminOverviewAlbums.length) {
+                    loadAdminOverviewData(getSavedAdminPin());
+                } else {
+                    renderAdminOverviewCards();
+                }
+                updateUnifiedAdminUI();
+                ovSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+                const hasActiveAlbum = Boolean(albumConfig.id || albumConfig.albumId);
+                if (hasActiveAlbum) {
+                    ovSection.classList.add('hidden');
+                    restoreGalleryElementsForAlbumView();
+                    updateUnifiedAdminUI();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            }
+        }
+
+        async function switchAlbumInPlace(targetAid) {
+            const cleanAid = String(targetAid || '').trim();
+            if (!cleanAid) return;
+            const pin = getSavedAdminPin() || activeUserPin;
+            if (!pin) {
+                openAdminAuthModal();
+                return;
+            }
+
+            // Cập nhật URL không tải lại trang (giữ nguyên demo.html hoặc index.html)
+            const nextUrl = `${window.location.pathname}?album=${encodeURIComponent(cleanAid)}`;
+            window.history.replaceState({ album: cleanAid }, '', nextUrl);
+
+            isCustomerPreviewMode = false;
+            document.getElementById('webAdminOverviewView')?.classList.add('hidden');
+            restoreGalleryElementsForAlbumView();
+
+            // Reset bộ lọc & trạng thái album cũ trước khi nạp album mới
+            currentFilter = 'all';
+            currentSearch = '';
+            const sInp = document.getElementById('searchInput');
+            if (sInp) sInp.value = '';
+            document.getElementById('clearSearchBtn')?.classList.add('hidden');
+            photos = [];
+            albumConfig.id = cleanAid;
+            albumConfig.albumId = cleanAid;
+            albumConfig.eventLabel = '';
+            albumConfig.coverPhoto = '';
+            albumConfig.coverPhotoUrl = '';
+            albumConfig.driveFolderUrl = '';
+            albumConfig.showDriveButton = false;
+            albumConfig.isClosed = false;
+
+            showToast(`⏳ Đang mở nhanh Album "${cleanAid}" (giữ nguyên quyền Quản lý)...`, 'info', 2000);
+            const ok = await authenticateWithCloud(cleanAid, pin, 'Quản trị Studio (Admin)', true);
+            if (ok) {
+                setFilter('all');
+                updateUnifiedAdminUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function openAdminOverviewFromAlbum() {
+            toggleUnifiedOverviewDrawer(true);
+        }
+
+        // ===== CHẾ ĐỘ WEB ADMIN TỔNG QUAN (?admin=1 HOẶC TRANG GỐC KHI ĐÃ LƯU ADMIN) =====
         function enterWebAdminOverviewMode() {
             isAdminOverviewMode = true;
             document.getElementById('lockScreen')?.classList.add('hidden');
@@ -3321,7 +3864,6 @@
             document.getElementById('welcomeLandingState')?.classList.add('hidden');
             document.getElementById('photoGrid')?.classList.add('hidden');
             document.getElementById('emptyState')?.classList.add('hidden');
-            // Ẩn toolbar, thanh quota khách & mobile bottom bar khi ở chế độ Admin Tổng Quan
             const toolbarWrap = document.getElementById('tabAll')?.closest('.max-w-7xl');
             if (toolbarWrap) toolbarWrap.classList.add('hidden');
             const quotaWrap = document.getElementById('quotaProgressBar')?.closest('.pb-2');
@@ -3331,11 +3873,11 @@
             document.getElementById('headerSubmitBtn')?.classList.add('hidden');
             document.getElementById('webAdminOverviewView')?.classList.remove('hidden');
 
-            document.title = 'HMT Studio — Web Admin Tổng Quan';
+            document.title = 'HMT Studio — Quản Lý Tổng Quan';
             const headerTitle = document.getElementById('headerAlbumTitle');
-            if (headerTitle) headerTitle.innerText = 'HMT Studio — Bảng Điều Khiển Quản Trị';
+            if (headerTitle) headerTitle.innerText = 'HMT Studio — Bảng Điều Khiển Quản Lý';
 
-            const savedAdminPin = sessionStorage.getItem('hmt_master_admin_pin');
+            const savedAdminPin = getSavedAdminPin();
             if (savedAdminPin) {
                 loadAdminOverviewData(savedAdminPin);
             } else {
@@ -3354,14 +3896,15 @@
                 return;
             }
             if (errEl) errEl.classList.add('hidden');
-            await loadAdminOverviewData(pin);
+            await loadAdminOverviewData(pin, null, true);
         }
 
-        async function loadAdminOverviewData(pinOverride = '', refreshBtn = null) {
-            const pin = pinOverride || sessionStorage.getItem('hmt_master_admin_pin') || '';
-            if (!pin) return;
+        async function loadAdminOverviewData(pinOverride = '', refreshBtn = null, rememberDevice = null, fromModal = false) {
+            const pin = pinOverride || getSavedAdminPin() || '';
+            if (!pin) return false;
+            const shouldRemember = (typeof rememberDevice === 'boolean') ? rememberDevice : (hasPersistentAdminDevice() || true);
             const btn = document.getElementById('btnAdminLoginSubmit');
-            const errEl = document.getElementById('adminLoginError');
+            const errEl = fromModal ? document.getElementById('modalAdminError') : document.getElementById('adminLoginError');
             if (btn) {
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang kết nối Cloud...</span>';
@@ -3378,27 +3921,38 @@
                     data = JSON.parse(rawText);
                 } catch (jsonErr) {
                     // GAS đang chạy bản V3.0 cũ (trả plain text)
-                    sessionStorage.setItem('hmt_master_admin_pin', pin);
+                    if (fromModal) {
+                        document.getElementById('modalAdminGasV30Notice')?.classList.remove('hidden');
+                        return false;
+                    }
+                    saveAdminPinSession(pin, shouldRemember);
+                    isAdminAuthenticated = true;
                     document.getElementById('adminOverviewLoginCard')?.classList.add('hidden');
                     document.getElementById('adminOverviewDashboard')?.classList.remove('hidden');
                     document.getElementById('adminGasUpgradeAlert')?.classList.remove('hidden');
-                    document.getElementById('adminOverviewUpdatedAt').innerText = 'Đang chờ cập nhật Google Apps Script V3.5/V3.6';
-                    return;
+                    document.getElementById('adminOverviewUpdatedAt').innerText = 'Đang chờ cập nhật Google Apps Script V3.7';
+                    updateUnifiedAdminUI();
+                    return true;
                 }
 
                 if (data && data.status === 'unauthorized') {
-                    sessionStorage.removeItem('hmt_master_admin_pin');
-                    document.getElementById('adminOverviewLoginCard')?.classList.remove('hidden');
-                    document.getElementById('adminOverviewDashboard')?.classList.add('hidden');
+                    if (!fromModal) {
+                        clearAdminPinSession();
+                        isAdminAuthenticated = false;
+                        document.getElementById('adminOverviewLoginCard')?.classList.remove('hidden');
+                        document.getElementById('adminOverviewDashboard')?.classList.add('hidden');
+                        updateUnifiedAdminUI();
+                    }
                     if (errEl) {
-                        errEl.innerText = data.message || 'Mã PIN Quản trị chưa đúng!';
+                        errEl.innerText = data.message || 'Mật khẩu Quản trị chưa đúng!';
                         errEl.classList.remove('hidden');
                     }
-                    return;
+                    return false;
                 }
 
                 if (data && data.status === 'ok') {
-                    sessionStorage.setItem('hmt_master_admin_pin', pin);
+                    saveAdminPinSession(pin, shouldRemember);
+                    isAdminAuthenticated = true;
                     document.getElementById('adminOverviewLoginCard')?.classList.add('hidden');
                     document.getElementById('adminOverviewDashboard')?.classList.remove('hidden');
                     document.getElementById('adminGasUpgradeAlert')?.classList.add('hidden');
@@ -3412,13 +3966,17 @@
                     document.getElementById('adminOverviewUpdatedAt').innerText = `Cập nhật lúc ${data.serverTime || new Date().toLocaleString('vi-VN')} • ${adminOverviewAlbums.length} album`;
 
                     renderAdminOverviewCards();
+                    updateUnifiedAdminUI();
                     showToast('✅ Đã đồng bộ dữ liệu tổng quan toàn bộ album!', 'success');
+                    return true;
                 }
+                return false;
             } catch (err) {
                 if (errEl) {
                     errEl.innerText = 'Không thể kết nối máy chủ Cloud. Vui lòng thử lại!';
                     errEl.classList.remove('hidden');
                 }
+                return false;
             } finally {
                 netDone();
                 setBtnBusy(refreshBtn, false);
@@ -3506,13 +4064,13 @@
                     </div>
 
                     <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs font-bold">
-                        <a href="${albumUrl}" class="flex-1 text-center py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 transition-all">
+                        <button type="button" onclick="switchAlbumInPlace('${escapeHtml(a.albumId)}')" class="flex-1 text-center py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 transition-all">
                             <i class="fa-solid fa-eye mr-1"></i>Xem Ảnh &amp; Bình Luận
-                        </a>
-                        <button onclick="copyOverviewZaloMsg('${escapeHtml(a.albumId)}', this)" class="py-2 px-3 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800" title="Copy tin nhắn Zalo">
+                        </button>
+                        <button type="button" onclick="copyOverviewZaloMsg('${escapeHtml(a.albumId)}', this)" class="py-2 px-3 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800" title="Copy tin nhắn Zalo">
                             <i class="fa-solid fa-copy"></i>
                         </button>
-                        <button onclick="adminQuickToggleOverviewLock('${escapeHtml(a.albumId)}', ${!a.isClosed}, this)" class="py-2 px-3 rounded-xl ${a.isClosed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}" title="${a.isClosed ? 'Mở lại Album' : 'Khóa Album'}">
+                        <button type="button" onclick="adminQuickToggleOverviewLock('${escapeHtml(a.albumId)}', ${!a.isClosed}, this)" class="py-2 px-3 rounded-xl ${a.isClosed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}" title="${a.isClosed ? 'Mở lại Album' : 'Khóa Album'}">
                             <i class="fa-solid ${a.isClosed ? 'fa-lock-open' : 'fa-lock'}"></i>
                         </button>
                     </div>
@@ -3573,9 +4131,9 @@
         }
         async function submitNewMasterAdminPin() {
             const newPin = document.getElementById('newMasterAdminPinInput')?.value.trim();
-            const curPin = sessionStorage.getItem('hmt_master_admin_pin') || '';
+            const curPin = getSavedAdminPin() || '';
             if (!newPin || newPin.length < 4) {
-                showToast('⚠️ Mã PIN mới phải có ít nhất 4 ký tự!');
+                showToast('⚠️ Mã PIN mới phải có ít nhất 4 ký tự!', 'warn');
                 return;
             }
             const btn = document.getElementById('btnSaveNewAdminPin');
@@ -3593,9 +4151,10 @@
                 });
                 const data = await res.json();
                 if (data && data.status === 'ok') {
-                    sessionStorage.setItem('hmt_master_admin_pin', newPin);
+                    saveAdminPinSession(newPin, hasPersistentAdminDevice());
+                    activeUserPin = newPin;
                     closeChangeAdminPinModal();
-                    showToast('🔑 Đã đổi Mã PIN Quản Trị Web thành công!', 'success');
+                    showToast('🔑 Đã đổi Mật khẩu Quản Trị thành công!', 'success');
                 } else {
                     showToast('⚠️ ' + ((data && data.message) || 'Không thể đổi PIN'), 'warn');
                 }
@@ -3608,21 +4167,49 @@
         }
 
         function logoutWebAdmin() {
-            sessionStorage.removeItem('hmt_master_admin_pin');
-            document.getElementById('adminOverviewDashboard')?.classList.add('hidden');
-            document.getElementById('adminOverviewLoginCard')?.classList.remove('hidden');
-            document.getElementById('adminMasterPinInput').value = '';
-            showToast('👋 Đã đăng xuất khỏi Web Admin.');
+            const curAid = albumConfig.id || albumConfig.albumId;
+            clearAdminPinSession();
+            isAdminAuthenticated = false;
+            isCustomerPreviewMode = false;
+            activeAdminReport = null;
+            document.getElementById('webAdminOverviewView')?.classList.add('hidden');
+            document.getElementById('webAdminAlbumPanel')?.classList.add('hidden');
+            updateUnifiedAdminUI();
+
+            if (curAid) {
+                // Quay về màn hình khóa khách bình thường trên đúng Album đang mở
+                sessionStorage.removeItem(`hmt_unlocked_${curAid}`);
+                sessionStorage.removeItem(`hmt_auth_pin_${curAid}`);
+                sessionStorage.removeItem(`hmt_user_role_${curAid}`);
+                currentUserRole = 'official';
+                activeUserPin = '';
+                restoreGalleryElementsForAlbumView();
+                const ls = document.getElementById('lockScreen');
+                if (ls) {
+                    ls.style.opacity = '1';
+                    ls.classList.remove('hidden');
+                }
+                const pInp = document.getElementById('albumPasswordInput');
+                if (pInp) pInp.value = '';
+                setLockError('');
+                showToast('👋 Đã thoát quyền Quản lý — hiện giao diện Khách bình thường.', 'info');
+            } else {
+                isAdminOverviewMode = false;
+                document.getElementById('welcomeLandingState')?.classList.remove('hidden');
+                showToast('👋 Đã đăng xuất khỏi quyền Quản lý Studio.', 'info');
+            }
         }
 
-        // ===== BỘ NẠP ĐA ALBUM BẢO MẬT V3.5 =====
+        // ===== BỘ NẠP ĐA ALBUM BẢO MẬT V3.7 (GỘP 1 WEB KHÁCH & QUẢN LÝ) =====
         async function initAlbum() {
             checkZaloWebView();
             const urlParams = new URLSearchParams(window.location.search);
             const isAdminParam = urlParams.get('admin') === '1' || urlParams.get('admin') === 'true';
             const albumParam = urlParams.get('album') || urlParams.get('id');
+            const savedAdminPin = getSavedAdminPin();
 
-            if (isAdminParam && !albumParam) {
+            // Nếu truy cập link gốc hoặc ?admin=1 và máy đã lưu quyền Admin -> mở thẳng Danh sách tất cả Album!
+            if (!albumParam && (isAdminParam || savedAdminPin)) {
                 enterWebAdminOverviewMode();
                 return;
             }
