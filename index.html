@@ -1049,7 +1049,7 @@
                     </button>
                 </div>
 
-                <button onclick="downloadCurrentOriginal()"
+                <button id="lightboxDownloadBtn" onclick="downloadCurrentOriginal()"
                         class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600/85 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold border border-emerald-400/40 active:scale-95 transition-all shadow-sm"
                         title="Lưu ảnh gốc sắc nét về máy">
                     <i class="fa-solid fa-cloud-arrow-down text-sm"></i>
@@ -1127,14 +1127,14 @@
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 font-semibold leading-relaxed">
+            <p id="iosSaveHintText" class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 font-semibold leading-relaxed">
                 Trên iPhone / Safari: Hãy <b>nhấn giữ vào ảnh bên dưới 2 giây</b> → Chọn <b>"Lưu vào Ảnh" (Save to Photos)</b> để ảnh hiện ngay trong Bộ sưu tập!
             </p>
             <div class="rounded-2xl overflow-hidden bg-slate-100 max-h-[55vh] flex items-center justify-center">
                 <img id="iosSavePreviewImg" src="" alt="" class="max-w-full max-h-[52vh] object-contain">
             </div>
-            <a id="iosDirectDownloadLink" href="#" download="" class="block w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">
-                <i class="fa-solid fa-download mr-1.5"></i>Hoặc tải trực tiếp về Tệp (Files)
+            <a id="iosDirectDownloadLink" href="#" download="" rel="noopener" class="block w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">
+                <i class="fa-solid fa-download mr-1.5"></i>Hoặc tải trực tiếp về máy
             </a>
         </div>
     </div>
@@ -2703,39 +2703,103 @@
             saveCurrentComment(input.value);
         }
 
-        // ===== TẢI ẢNH THÔNG MINH VÀO THƯ VIỆN ẢNH ĐIỆN THOẠI / MÁY TÍNH =====
-        function openIosSaveModal(imgUrl, fn) {
+        // ===== TẢI ẢNH THÔNG MINH VÀO THƯ VIỆN ẢNH ĐIỆN THOẠI / MÁY TÍNH (V3.7.1) =====
+        let activeSaveModalBlobUrl = null;
+        function openIosSaveModal(imgUrl, fn, options = {}) {
             const modal = document.getElementById('iosSaveModal');
             const img = document.getElementById('iosSavePreviewImg');
             const dl = document.getElementById('iosDirectDownloadLink');
+            const hint = document.getElementById('iosSaveHintText');
+            if (activeSaveModalBlobUrl && activeSaveModalBlobUrl !== imgUrl && activeSaveModalBlobUrl.startsWith('blob:')) {
+                try { URL.revokeObjectURL(activeSaveModalBlobUrl); } catch (_) {}
+            }
+            activeSaveModalBlobUrl = imgUrl && imgUrl.startsWith('blob:') ? imgUrl : null;
             if (img) img.src = imgUrl;
-            if (dl) { dl.href = imgUrl; dl.download = fn; }
+            if (dl) {
+                dl.href = options.directUrl || imgUrl;
+                dl.download = fn;
+                if (options.openInNewTab) {
+                    dl.setAttribute('target', '_blank');
+                } else {
+                    dl.removeAttribute('target');
+                }
+            }
+            if (hint) {
+                if (options.isAndroidInApp) {
+                    hint.innerHTML = 'Bạn đang mở trong <b>Zalo / Facebook</b>: Hãy <b>nhấn giữ vào ảnh bên dưới 2 giây</b> → Chọn <b>"Lưu ảnh"</b>, hoặc bấm <b>"Mở bằng Chrome"</b> ở góc phải trên để tải nhanh vào Bộ sưu tập!';
+                } else {
+                    hint.innerHTML = 'Trên iPhone / Safari: Hãy <b>nhấn giữ vào ảnh bên dưới 2 giây</b> → Chọn <b>"Lưu vào Ảnh" (Save to Photos)</b> để ảnh hiện ngay trong Bộ sưu tập!';
+                }
+            }
             modal?.classList.remove('hidden');
         }
         function closeIosSaveModal() {
             document.getElementById('iosSaveModal')?.classList.add('hidden');
+            if (activeSaveModalBlobUrl && activeSaveModalBlobUrl.startsWith('blob:')) {
+                const toRevoke = activeSaveModalBlobUrl;
+                activeSaveModalBlobUrl = null;
+                setTimeout(() => { try { URL.revokeObjectURL(toRevoke); } catch (_) {} }, 15000);
+            }
+        }
+
+        function resolveDownloadFileInfo(filename, blobType) {
+            const rawName = String(filename || 'HMT_Studio_Photo.jpg').trim();
+            const extMatch = rawName.match(/\.(jpe?g|png|webp|heic)$/i);
+            const safeName = extMatch ? rawName : `${rawName}.jpg`;
+            let mime = (blobType && blobType.startsWith('image/')) ? blobType : '';
+            if (!mime) {
+                const lower = safeName.toLowerCase();
+                if (lower.endsWith('.png')) mime = 'image/png';
+                else if (lower.endsWith('.webp')) mime = 'image/webp';
+                else mime = 'image/jpeg';
+            }
+            return { safeName, mime };
+        }
+
+        function triggerDirectBlobDownload(blob, safeName, mime) {
+            const typedBlob = (blob.type === mime) ? blob : new Blob([blob], { type: mime });
+            const blobUrl = URL.createObjectURL(typedBlob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = safeName;
+            a.rel = 'noopener';
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            // Giữ blobUrl sống 60 giây để Android DownloadManager (Samsung/Xiaomi/Oppo) hoàn tất ghi tệp ảnh dung lượng lớn
+            setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (_) {} }, 60000);
         }
 
         async function downloadSinglePhoto(p, btnEl = null) {
             if (!p) return;
-            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-            const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+            if (btnEl && btnEl.disabled) return;
+            const ua = navigator.userAgent || '';
+            const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            const isAndroid = /Android/i.test(ua);
+            const isInAppBrowser = /Zalo|FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(ua);
+            const driveDirectUrl = (p.driveFileId || p.id)
+                ? `https://drive.google.com/uc?export=download&id=${encodeURIComponent(p.driveFileId || p.id)}`
+                : p.highResUrl;
 
             netStart();
             if (btnEl) setBtnBusy(btnEl, true, '<i class="fa-solid fa-spinner fa-spin text-sm"></i>');
             try {
                 showToast(`⏳ Đang chuẩn bị ảnh gốc ${p.filename}...`, 'info');
                 const res = await fetch(p.highResUrl);
-                if (!res.ok) throw new Error('Network error');
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const blob = await res.blob();
+                const { safeName, mime } = resolveDownloadFileInfo(p.filename, blob.type);
+                const typedBlob = (blob.type === mime) ? blob : new Blob([blob], { type: mime });
 
-                // Ưu tiên Web Share API trên Mobile để bấm "Lưu hình ảnh" thẳng vào Bộ Sưu Tập / Ảnh (Photos)
-                if (isMobile && navigator.share && navigator.canShare) {
-                    const file = new File([blob], p.filename, { type: blob.type || 'image/jpeg' });
+                // 1) CHỈ dùng Web Share API trên iOS (iPhone/iPad) — vì iOS Share Sheet có nút "Lưu hình ảnh" vào Photos.
+                //    Tuyệt đối KHÔNG dùng Web Share API trên Android vì Android Share Sheet chỉ chia sẻ sang app khác, KHÔNG có nút Lưu vào Bộ sưu tập!
+                if (isIOS && navigator.share && navigator.canShare) {
+                    const file = new File([typedBlob], safeName, { type: mime });
                     if (navigator.canShare({ files: [file] })) {
                         try {
-                            await navigator.share({ files: [file], title: p.filename });
-                            showToast(`✅ Chọn "Lưu hình ảnh" để lưu ${p.filename} vào Thư viện Ảnh!`, 'success');
+                            await navigator.share({ files: [file], title: safeName });
+                            showToast(`✅ Chọn "Lưu hình ảnh" để lưu ${safeName} vào Thư viện Ảnh!`, 'success');
                             return;
                         } catch (shareErr) {
                             if (shareErr && shareErr.name === 'AbortError') return;
@@ -2743,27 +2807,52 @@
                     }
                 }
 
-                // Nếu là iOS không dùng được Share file -> mở modal nhấn giữ "Lưu vào Ảnh"
-                const blobUrl = URL.createObjectURL(blob);
+                // 2) iOS không hỗ trợ Share file -> mở modal nhấn giữ 2 giây "Lưu vào Ảnh"
                 if (isIOS) {
-                    openIosSaveModal(blobUrl, p.filename);
+                    const blobUrl = URL.createObjectURL(typedBlob);
+                    openIosSaveModal(blobUrl, safeName, { directUrl: driveDirectUrl, openInNewTab: true });
                     return;
                 }
 
-                const a = document.createElement('a');
-                a.href = blobUrl;
-                a.download = p.filename;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
-                showToast(`✅ Đã tải ${p.filename} vào thư mục Tải về / Bộ sưu tập!`, 'success');
+                // 3) Android mở bằng trình duyệt nhúng Zalo/Facebook (WebView thường chặn blob download)
+                if (isAndroid && isInAppBrowser) {
+                    const blobUrl = URL.createObjectURL(typedBlob);
+                    openIosSaveModal(blobUrl, safeName, {
+                        isAndroidInApp: true,
+                        directUrl: driveDirectUrl,
+                        openInNewTab: true
+                    });
+                    showToast(`📱 Nhấn giữ ảnh 2 giây để lưu vào Bộ sưu tập (hoặc mở bằng Chrome)!`, 'info');
+                    return;
+                }
+
+                // 4) Android Chrome / Samsung Internet / PC -> Tải trực tiếp bằng <a download> chuẩn MIME image/*
+                //    Android MediaStore sẽ tự động lưu vào /Download và hiển thị ngay trong Bộ sưu tập & File của bạn!
+                triggerDirectBlobDownload(typedBlob, safeName, mime);
+                if (isAndroid) {
+                    showToast(`✅ Đang lưu ${safeName}! Mở "Bộ sưu tập → Tải về" hoặc "File của bạn" để xem.`, 'success', 4500);
+                } else {
+                    showToast(`✅ Đã tải ${safeName} vào thư mục Tải về (Downloads)!`, 'success');
+                }
             } catch(e) {
                 console.warn('Fallback download:', e);
-                if (isIOS) {
-                    openIosSaveModal(p.highResUrl, p.filename);
+                const { safeName } = resolveDownloadFileInfo(p.filename, 'image/jpeg');
+                if (isIOS || (isAndroid && isInAppBrowser)) {
+                    openIosSaveModal(p.highResUrl, safeName, {
+                        isAndroidInApp: isAndroid && isInAppBrowser,
+                        directUrl: driveDirectUrl,
+                        openInNewTab: true
+                    });
                 } else {
-                    window.open(`https://drive.google.com/uc?export=download&id=${p.driveFileId || p.id}`, '_blank');
+                    const a = document.createElement('a');
+                    a.href = driveDirectUrl;
+                    a.download = safeName;
+                    a.target = '_blank';
+                    a.rel = 'noopener';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    showToast(`⬇️ Đang tải ${safeName} trực tiếp từ Google Drive...`, 'info', 4000);
                 }
             } finally {
                 netDone();
@@ -2773,7 +2862,8 @@
 
         async function downloadCurrentOriginal() {
             const p = photos[currentLightboxIndex];
-            if (p) await downloadSinglePhoto(p);
+            const btnEl = document.getElementById('lightboxDownloadBtn');
+            if (p) await downloadSinglePhoto(p, btnEl);
         }
         async function downloadCardPhoto(id, e) {
             if (e) e.stopPropagation();
@@ -2875,10 +2965,12 @@
                 const a = document.createElement('a');
                 a.href = blobUrl;
                 a.download = zipName;
+                a.rel = 'noopener';
+                a.style.display = 'none';
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
-                setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+                setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (_) {} }, 60000);
 
                 showToast(`🎉 Đã tải ZIP (${(zipBlob.size / 1024 / 1024).toFixed(1)} MB)! Giải nén để lưu vào Bộ sưu tập.`);
             } catch (err) {
